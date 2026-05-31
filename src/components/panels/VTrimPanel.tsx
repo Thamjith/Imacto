@@ -101,21 +101,23 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
   }
 
   return (
-    <>
-      <div className="rounded-[var(--border-radius-md)] border border-[var(--color-border-tertiary)] bg-[var(--color-background-secondary)] p-3 text-xs">
-        <div className="flex items-center gap-1.5 text-[var(--color-text-primary)]">
-          <i className="ti ti-circle-check text-[var(--color-success)]" />
-          <span>FFmpeg ready · cached locally</span>
+    <div className="vtrim-panel">
+      <div className="rp-section vtrim-panel-intro">
+        <div className="vtrim-ffmpeg-card">
+          <div className="flex items-center gap-1.5 text-[var(--color-text-primary)]">
+            <i className="ti ti-circle-check text-[var(--color-success)]" />
+            <span>FFmpeg ready · cached locally</span>
+          </div>
+          <button type="button" onClick={forgetFfmpeg} className="vtrim-forget-link">
+            Forget engine (re-ask consent)
+          </button>
         </div>
-        <button type="button" onClick={forgetFfmpeg} className="mt-2 block text-[var(--color-text-tertiary)] underline">
-          Forget engine (re-ask consent)
-        </button>
       </div>
 
       <PanelSection label="Clips">
-        <div className="flex flex-col gap-2">
+        <div className="vtrim-clip-list">
           {state.clips.length === 0 ? (
-            <p className="text-xs text-[var(--color-text-tertiary)]">
+            <p className="vtrim-empty-hint">
               Scrub the timeline, set in/out points, then add a clip. Use I and O keyboard shortcuts.
             </p>
           ) : (
@@ -125,10 +127,8 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
                 type="button"
                 onClick={() => set({ activeClipId: clip.id })}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-[var(--border-radius-md)] border px-2.5 py-2 text-left text-xs",
-                  state.activeClipId === clip.id
-                    ? "border-[var(--color-text-primary)] bg-[var(--color-background-secondary)]"
-                    : "border-[var(--color-border-tertiary)]"
+                  "vtrim-clip-item",
+                  state.activeClipId === clip.id && "vtrim-clip-item-active"
                 )}
               >
                 <span>{clip.label ?? `Clip ${i + 1}`}</span>
@@ -139,7 +139,7 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
             ))
           )}
         </div>
-        <div className="mt-2 flex flex-col gap-2">
+        <div className="vtrim-clip-actions">
           <Button className="btn-primary w-full" onClick={addClip} disabled={!canAddClip}>
             <i className="ti ti-plus" />
             Add clip
@@ -164,32 +164,30 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
       </PanelSection>
 
       <PanelSection label="Export settings">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs text-[var(--color-text-secondary)]">Accuracy</span>
+        <div className="vtrim-setting-block">
+          <span className="vtrim-setting-label">Accuracy</span>
           <ChipGroup
             options={ACCURACY_OPTIONS}
             value={state.accuracy}
             onChange={(v) => set({ accuracy: v as VTrimToolState["accuracy"] })}
           />
-          <p className="text-[10px] text-[var(--color-text-tertiary)]">
+          <p className="vtrim-setting-hint">
             {state.accuracy === "fast"
               ? "Keyframe-aligned · no re-encode"
               : "Frame-accurate · re-encodes"}
           </p>
         </div>
-        <div className="mt-3 flex flex-col gap-1.5">
-          <span className="text-xs text-[var(--color-text-secondary)]">Output format</span>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="vtrim-setting-block vtrim-setting-block-spaced">
+          <span className="vtrim-setting-label">Output format</span>
+          <div className="chip-row">
             {FORMAT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => set({ format: opt.value as VTrimToolState["format"] })}
                 className={cn(
-                  "rounded-[var(--border-radius-sm)] border px-2 py-1 text-xs",
-                  state.format === opt.value
-                    ? "border-[var(--color-text-primary)] bg-[var(--color-background-secondary)]"
-                    : "border-[var(--color-border-tertiary)]"
+                  "chip",
+                  state.format === opt.value && "chip-active"
                 )}
               >
                 {opt.label}
@@ -200,17 +198,22 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
       </PanelSection>
 
       {video && state.clips.length > 0 ? (
-        <div className="estimate-row">
-          <span>Original: {video.sizeLabel}</span>
-          <span className="estimate-good">
-            → est. ~
-            {estimateKB >= 1024 ? `${(estimateKB / 1024).toFixed(1)} MB` : `${estimateKB} KB`}
-          </span>
-          <span className="text-[var(--color-text-tertiary)]">
-            {formatTime(totalClipDuration)} selected · {state.accuracy === "fast" ? "stream copy" : "re-encode"}
-          </span>
+        <div className="rp-section vtrim-panel-estimate">
+          <div className="estimate-row vtrim-estimate-row">
+            <span>
+              Original: {video.sizeLabel}{" "}
+              <span className="estimate-good">
+                → est. ~
+                {estimateKB >= 1024 ? `${(estimateKB / 1024).toFixed(1)} MB` : `${estimateKB} KB`}
+              </span>
+            </span>
+            <span className="vtrim-estimate-meta">
+              {formatTime(totalClipDuration)} selected ·{" "}
+              {state.accuracy === "fast" ? "stream copy" : "re-encode"}
+            </span>
+          </div>
         </div>
       ) : null}
-    </>
+    </div>
   )
 }

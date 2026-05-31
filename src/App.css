@@ -719,13 +719,103 @@
 .rp-subtitle { font-size: 11px; color: var(--color-text-tertiary); margin-top: 3px; }
 
 .rp-body { flex: 1 1 auto; overflow-y: auto; }
-.rp-section { padding: 12px 14px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.rp-section { padding: 14px 14px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
 .rp-label {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-text-tertiary);
-  margin-bottom: 9px;
+  margin-bottom: 11px;
+}
+
+/* VTrim panel spacing */
+.vtrim-panel-intro {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.vtrim-ffmpeg-card {
+  padding: 12px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-tertiary);
+  background: var(--color-background-secondary);
+  font-size: 12px;
+}
+.vtrim-forget-link {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.vtrim-clip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vtrim-clip-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-tertiary);
+  background: transparent;
+  font-size: 12px;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.vtrim-clip-item-active {
+  border-color: var(--color-border-primary);
+  background: var(--color-background-secondary);
+}
+.vtrim-clip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.vtrim-empty-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+}
+.vtrim-setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vtrim-setting-block-spaced {
+  margin-top: 18px;
+}
+.vtrim-setting-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.vtrim-setting-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}
+.vtrim-panel-estimate {
+  padding-top: 14px;
+  padding-bottom: 16px;
+}
+.vtrim-estimate-row {
+  margin-top: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.45;
+}
+.vtrim-estimate-meta {
+  color: var(--color-text-tertiary);
 }
 
 /* Chips */
