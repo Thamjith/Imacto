@@ -1,34 +1,51 @@
 # Active Context — Imacto Studio
 
-_Last updated: 2026-05-30 (Background-remove manual brush added)_
+_Last updated: 2026-05-31 (Video trim & clip — multi-clip export)_
 
 ## Current work focus
 
-Added a **manual brush** to Background remove (erase/restore refinement on top of the model
-cutout). Previously enabled/implemented the **Convert format** tool (real Canvas-based
-re-encode). The TypeScript migration of `src/lib` is also in progress (libs are now `.ts`).
-Repo has uncommitted changes across `src/lib/*`, `src/components/*`, `src/context/*`,
-`src/hooks/*`, `package.json`, `tsconfig*.json`, and tool wiring.
+Implemented **Trim & clip** (`/vtrim`) — the first real video tool. Users upload MP4/WebM/MOV
+(≤25 MB), mark multiple in/out segments on a timeline, and export each clip locally via
+**FFmpeg.wasm** (lazy-loaded, consent-gated, cached in browser).
 
-## Recent changes (from git + handoff)
+## Recent changes
 
-- **Convert format enabled** — removed `soon` gating; added `exportConvert` in
-  `src/lib/imageExport.ts` (full-res re-encode, background flatten for non-alpha formats,
-  high-quality lossy encode), branched `handleExport` on `convert`, and wired real
-  source/estimate into `ConvertPanel`. Color profile is UI-only (Canvas encodes sRGB).
-- `835a2eb` — Added core coding conventions + session handoff docs.
-- `f2e0b48` — Disabled WIP tools (`soon` gating) and implemented real **Compress** export.
-- `e03440c` — Added **Crop & resize** functionality.
-- `4bbdf86` — Enhanced image upload and editing.
-- Unit tests added for pure libs (`src/lib/cropGeometry.test.js`, `src/lib/estimate.test.js`).
+- **`vtrim` enabled** — video upload (`videoUpload.ts`), timeline UI (`Timeline.tsx`,
+  `VideoPreview.tsx`), clip CRUD panel (`VTrimPanel.tsx`), multi-clip batch export
+  (`videoExport.ts` + `ffmpegClient.ts`).
+- **COOP/COEP headers** added to `vercel.json` and Vite dev/preview for SharedArrayBuffer.
+- **`@ffmpeg/ffmpeg` + `@ffmpeg/util`** added; engine loads from unpkg CDN on first use.
+- Unit tests for `timelineGeometry.ts`.
 
 ## State of the tools
 
-- **Real & working:** Crop & resize, Compress, Convert format, Rotate & flip, Background
-  remove — all export and download locally (the first four via the Canvas pipeline).
-- **Stubbed / `soon` (disabled in sidebar, routes redirect to `/crop`):** Watermark. Panel
-  and default state exist but it's unreachable from the UI.
-- **Video tools:** UI placeholders only — coming soon.
+- **Real & working (image):** Crop & resize, Compress, Convert format, Rotate & flip,
+  Background remove.
+- **Real & working (video):** Trim & clip (`vtrim`) — multi-clip export.
+- **Stubbed:** Watermark (image); Convert format + Compress video (video sidebar, disabled).
+- **Video convert/compress:** sidebar placeholders only.
+
+### Video trim (`vtrim`, enabled 2026-05-31)
+- **Engine:** FFmpeg.wasm (~31 MB core, lazy-loaded from CDN). Consent gate in `VTrimPanel`
+  (pattern mirrors background-remove model consent). Persisted in `localStorage`
+  (`imacto.ffmpeg.v1`).
+- **Upload:** `LoadedVideo` via `<video>` metadata; mutual exclusion with image state.
+- **Timeline:** playhead scrub, in/out pending selection (I/O keys), draggable clip regions
+  with handles on active clip, multi-clip list in panel.
+- **Export:** fast mode (`-c copy`, keyframe-aligned) or accurate mode (re-encode x264/aac
+  or vp9/opus). Batch download: `myvideo-clip-1.mp4`, `myvideo-clip-2.mp4`, etc.
+
+## Next steps (suggested)
+
+1. **Video convert / compress** tools (`vconvert`, `vcompress`).
+2. **Watermark** rendering (image).
+3. Optional ZIP download for multi-clip batch.
+4. Frame-rate metadata for snap-to-frame on timeline.
+
+## Notes
+
+- Fast trim is keyframe-aligned; accurate trim re-encodes (slower, frame-accurate).
+- FFmpeg.wasm is a pragmatic interim choice (similar exception to `@imgly/background-removal`).
 
 ### Background remove (enabled 2026-05-30)
 - **Library:** `@imgly/background-removal` (IS-Net fp16, ONNX Runtime + WASM, fully

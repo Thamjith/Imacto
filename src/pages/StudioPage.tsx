@@ -5,7 +5,7 @@ import { RightPanel } from "@/components/panels/RightPanel"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { StageBar } from "@/components/layout/StageBar"
 import { TopBar } from "@/components/layout/TopBar"
-import { ENABLED_TOOL_IDS, type ToolId } from "@/constants/tools"
+import { ENABLED_TOOL_IDS, isVideoToolId, type ToolId } from "@/constants/tools"
 import { useStudio } from "@/context/StudioContext"
 import "@/App.css"
 
@@ -14,7 +14,8 @@ export function StudioPage() {
   const navigate = useNavigate()
   const studio = useStudio()
 
-  const tool: ToolId | null = toolId && ENABLED_TOOL_IDS.includes(toolId) ? (toolId as ToolId) : null
+  const tool: ToolId | null = toolId && ENABLED_TOOL_IDS.includes(toolId as ToolId) ? (toolId as ToolId) : null
+  const isVideoTool = tool ? isVideoToolId(tool) : false
 
   useEffect(() => {
     if (!tool && toolId) navigate("/crop", { replace: true })
@@ -22,10 +23,15 @@ export function StudioPage() {
 
   const bgRemoveActive = tool === "bgremove"
   const watermarkActive = tool === "watermark"
+  const vtrimActive = tool === "vtrim"
 
   if (!tool) return <Navigate to="/crop" replace />
 
   const handleExport = () => studio.handleExport(tool)
+
+  const mediaLoaded = isVideoTool ? studio.videoLoaded : studio.loaded
+  const filename = isVideoTool ? studio.video?.name : studio.image?.name
+  const sizeLabel = isVideoTool ? studio.video?.sizeLabel : studio.image?.sizeLabel
 
   return (
     <div className="app">
@@ -33,14 +39,12 @@ export function StudioPage() {
       <div className="main">
         <Sidebar active={tool} onSelect={(id) => navigate(`/${id}`)} />
         <div className="center">
-          <StageBar
-            step={studio.step}
-            filename={studio.image?.name ?? null}
-            size={studio.image?.sizeLabel ?? null}
-          />
+          <StageBar step={studio.step} filename={filename ?? null} size={sizeLabel ?? null} />
           <Canvas
-            loaded={studio.loaded}
+            isVideoTool={isVideoTool}
+            loaded={mediaLoaded}
             image={studio.image}
+            video={studio.video}
             onFile={studio.uploadFile}
             uploadError={studio.uploadError}
             zoom={studio.zoom}
@@ -52,6 +56,12 @@ export function StudioPage() {
             showCropOverlay={tool === "crop"}
             cropState={studio.toolState.crop}
             onCropRegionChange={studio.updateCropRegion}
+            vtrimActive={vtrimActive}
+            vtrimState={studio.toolState.vtrim}
+            onVtrimChange={(patch) =>
+              studio.setToolState((s) => ({ ...s, vtrim: { ...s.vtrim, ...patch } }))
+            }
+            onUpdateActiveVtrimClip={studio.updateActiveVtrimClip}
             bgRemoveActive={bgRemoveActive}
             bgPreview={studio.bgPreview}
             bgFill={studio.toolState.bgremove.bg}
@@ -78,12 +88,14 @@ export function StudioPage() {
           setToolState={studio.setToolState}
           onExport={handleExport}
           disabled={
-            !studio.loaded ||
+            !mediaLoaded ||
             (tool === "bgremove" && !studio.bgModel.downloaded) ||
-            (tool === "watermark" && !studio.wmModel.downloaded)
+            (tool === "watermark" && !studio.wmModel.downloaded) ||
+            (tool === "vtrim" && (!studio.ffmpegStatus.loaded || studio.toolState.vtrim.clips.length === 0))
           }
           exporting={studio.exporting}
           image={studio.image}
+          video={studio.video}
         />
       </div>
     </div>

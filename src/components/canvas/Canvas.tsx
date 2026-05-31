@@ -2,16 +2,21 @@ import { type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
 import { DropZone } from "./DropZone"
 import { Preview } from "./Preview"
-import { type BrushMode, type CropToolState, type MaskBrushMode } from "@/constants/tools"
+import { VideoDropZone } from "./VideoDropZone"
+import { VideoPreview } from "./VideoPreview"
+import { type BrushMode, type CropToolState, type MaskBrushMode, type VTrimToolState } from "@/constants/tools"
 import { type BgBrush } from "@/hooks/useBgBrush"
 import { type WatermarkMask } from "@/hooks/useWatermarkMask"
 import { type BgPreviewState, type WmPreviewState } from "@/context/StudioContext"
 import { type LoadedImage } from "@/lib/imageUpload"
+import { type LoadedVideo } from "@/lib/videoUpload"
 import { type Box } from "@/lib/cropGeometry"
 
 interface CanvasProps {
+  isVideoTool?: boolean
   loaded: boolean
   image: LoadedImage | null
+  video: LoadedVideo | null
   onFile: (file: File) => void
   uploadError: string | null
   zoom: number
@@ -23,6 +28,10 @@ interface CanvasProps {
   showCropOverlay: boolean
   cropState: CropToolState
   onCropRegionChange: (region: Box) => void
+  vtrimActive?: boolean
+  vtrimState?: VTrimToolState
+  onVtrimChange?: (patch: Partial<VTrimToolState>) => void
+  onUpdateActiveVtrimClip?: (start: number, end: number) => void
   bgRemoveActive?: boolean
   bgPreview: BgPreviewState
   bgFill: string
@@ -38,8 +47,10 @@ interface CanvasProps {
 }
 
 export function Canvas({
+  isVideoTool = false,
   loaded,
   image,
+  video,
   onFile,
   uploadError,
   zoom,
@@ -51,6 +62,10 @@ export function Canvas({
   showCropOverlay,
   cropState,
   onCropRegionChange,
+  vtrimActive = false,
+  vtrimState,
+  onVtrimChange,
+  onUpdateActiveVtrimClip,
   bgRemoveActive = false,
   bgPreview,
   bgFill,
@@ -64,10 +79,14 @@ export function Canvas({
   wmBrushMode = "paint",
   wmBrushSize = 32,
 }: CanvasProps) {
-  if (!loaded || !image) {
+  if (!loaded || (isVideoTool ? !video : !image)) {
     return (
       <div className="canvas">
-        <DropZone onFile={onFile} error={uploadError} />
+        {isVideoTool ? (
+          <VideoDropZone onFile={onFile} error={uploadError} />
+        ) : (
+          <DropZone onFile={onFile} error={uploadError} />
+        )}
         <div className="hint-row">
           <i className="ti ti-info-circle" />
           <span>max 25 MB · processed locally in your browser</span>
@@ -75,6 +94,29 @@ export function Canvas({
       </div>
     )
   }
+
+  if (isVideoTool && video && vtrimActive && vtrimState && onVtrimChange && onUpdateActiveVtrimClip) {
+    return (
+      <div className="canvas">
+        <div className="canvas-scroll">
+          <VideoPreview
+            video={video}
+            vtrimState={vtrimState}
+            onVtrimChange={onVtrimChange}
+            onUpdateActiveClip={onUpdateActiveVtrimClip}
+          />
+        </div>
+        <div className="canvas-tools">
+          <Button variant="outline" size="sm" onClick={undo}>
+            <i className="ti ti-arrow-back-up" />
+            <span>Clear</span>
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!image) return null
 
   const region =
     cropState.region.width > 0

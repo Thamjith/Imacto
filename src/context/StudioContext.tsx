@@ -13,6 +13,14 @@ import {
 import { DEFAULT_TOOL_STATE, type ToolId, type ToolState } from "@/constants/tools"
 import { exportCompress, exportConvert, exportCropResize, exportRotateFlip } from "@/lib/imageExport"
 import {
+  forgetFfmpeg,
+  getFfmpegStatus,
+  loadFfmpeg,
+  type FfmpegProgress,
+  type FfmpegStatus,
+} from "@/lib/ffmpegClient"
+import { exportVideoClips, type VideoExportProgress } from "@/lib/videoExport"
+import {
   composeBackgroundRemoval,
   downloadModel,
   exportBackgroundRemoval,
@@ -33,6 +41,12 @@ import {
   type DownloadProgress as WmDownloadProgress,
 } from "@/lib/watermarkRemoval"
 import { loadImageFromFile, revokeImageUrl, type LoadedImage } from "@/lib/imageUpload"
+import {
+  isVideoFile,
+  loadVideoFromFile,
+  revokeVideoUrl,
+  type LoadedVideo,
+} from "@/lib/videoUpload"
 import { useBgBrush, type BgBrush } from "@/hooks/useBgBrush"
 import { useWatermarkMask, type WatermarkMask } from "@/hooks/useWatermarkMask"
 import type { Box } from "@/lib/cropGeometry"
@@ -53,7 +67,9 @@ export interface WmPreviewState {
 
 export interface StudioContextValue {
   image: LoadedImage | null
+  video: LoadedVideo | null
   loaded: boolean
+  videoLoaded: boolean
   zoom: number
   setZoom: Dispatch<SetStateAction<number>>
   step: Step
@@ -65,7 +81,12 @@ export interface StudioContextValue {
   handleUnload: () => void
   handleExport: (toolId: ToolId) => Promise<void>
   updateCropRegion: (region: Box) => void
+  updateActiveVtrimClip: (start: number, end: number) => void
   exporting: boolean
+  exportProgress: VideoExportProgress | null
+  ffmpegStatus: FfmpegStatus
+  downloadFfmpeg: (onProgress?: (p: FfmpegProgress) => void) => Promise<void>
+  forgetFfmpeg: () => void
   bgModel: BgModelStatus
   downloadBgModel: (
     version: string | null,
@@ -101,12 +122,15 @@ function initialCropState(width: number, height: number): ToolState["crop"] {
 
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [image, setImage] = useState<LoadedImage | null>(null)
+  const [video, setVideo] = useState<LoadedVideo | null>(null)
   const [zoom, setZoom] = useState(100)
   const [step, setStep] = useState<Step>("upload")
   const [toast, setToast] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [toolState, setToolState] = useState<ToolState>(DEFAULT_TOOL_STATE)
   const [exporting, setExporting] = useState(false)
+  const [exportProgress, setExportProgress] = useState<VideoExportProgress | null>(null)
+  const [ffmpegStatus, setFfmpegStatus] = useState<FfmpegStatus>(() => getFfmpegStatus())
   const [bgModel, setBgModel] = useState<BgModelStatus>(() => getModelStatus())
   const [bgPreview, setBgPreview] = useState<BgPreviewState>({ status: "idle", url: null })
   const [wmModel, setWmModel] = useState<WmModelStatus>(() => getWmModelStatus())
@@ -118,6 +142,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const wmPreviewMaskVersionRef = useRef(0)
   const bgBrush = useBgBrush()
   const wmMask = useWatermarkMask()
+
+  const downloadFfmpeg = useCallback(async (onProgress?: (p: FfmpegProgress) => void) => {
+    await loadFfmpeg(onProgress)
+    setFfmpegStatus(getFfmpegStatus())
+  }, [])
+
+  const handleForgetFfmpeg = useCallback(() => {
+    forgetFfmpeg()
+    setFfmpegStatus(getFfmpegStatus())
+  }, [])
 
   const downloadBgModel = useCallback<StudioContextValue["downloadBgModel"]>(
     async (version, variant, onProgress) => {
@@ -214,6 +248,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [image, wmMask])
 
   const loaded = image !== null
+  const videoLoaded = video !== null
 
   const showToast = useCallback((message: string, duration = 2400) => {
     setToast(message)
@@ -225,10 +260,37 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     async (file: File) => {
       setUploadError(null)
       try {
+        if (isVideoFile(file)) {
+          const result = await loadVideoFromFile(file)
+          setVideo((prev) => {
+            if (prev?.objectUrl) revokeVideoUrl(prev.objectUrl)
+            return result
+          })
+          setImage((prev) => {
+            if (prev?.objectUrl) revokeImageUrl(prev.objectUrl)
+            return null
+          })
+          setToolState((s) => ({
+            ...s,
+            vtrim: {
+              ...DEFAULT_TOOL_STATE.vtrim,
+              pendingIn: 0,
+              pendingOut: Math.min(result.duration, Math.max(0.5, result.duration)),
+            },
+          }))
+          setStep("edit")
+          setZoom(100)
+          return
+        }
+
         const result = await loadImageFromFile(file)
         setImage((prev) => {
           if (prev?.objectUrl) revokeImageUrl(prev.objectUrl)
           return result
+        })
+        setVideo((prev) => {
+          if (prev?.objectUrl) revokeVideoUrl(prev.objectUrl)
+          return null
         })
         setToolState((s) => ({
           ...s,
@@ -248,6 +310,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const handleUnload = useCallback(() => {
     setImage((prev) => {
       if (prev?.objectUrl) revokeImageUrl(prev.objectUrl)
+      return null
+    })
+    setVideo((prev) => {
+      if (prev?.objectUrl) revokeVideoUrl(prev.objectUrl)
       return null
     })
     setStep("upload")
@@ -272,8 +338,53 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const updateActiveVtrimClip = useCallback((start: number, end: number) => {
+    setToolState((s) => {
+      const activeId = s.vtrim.activeClipId
+      if (!activeId) return s
+      return {
+        ...s,
+        vtrim: {
+          ...s.vtrim,
+          clips: s.vtrim.clips.map((c) => (c.id === activeId ? { ...c, start, end } : c)),
+        },
+      }
+    })
+  }, [])
+
   const handleExport = useCallback(
     async (toolId: ToolId) => {
+      if (toolId === "vtrim") {
+        if (!video || exporting) return
+        if (!getFfmpegStatus().loaded) {
+          showToast("Download the FFmpeg engine first.", 3200)
+          return
+        }
+        if (toolState.vtrim.clips.length === 0) {
+          showToast("Add at least one clip before exporting.", 3200)
+          return
+        }
+        setExporting(true)
+        setExportProgress(null)
+        try {
+          const result = await exportVideoClips(video, toolState.vtrim, {
+            onProgress: setExportProgress,
+          })
+          setStep("export")
+          showToast(
+            `Exported ${result.clipCount} clip${result.clipCount === 1 ? "" : "s"} · ${result.totalSizeLabel}`,
+            3600
+          )
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Video export failed."
+          showToast(message, 3600)
+        } finally {
+          setExporting(false)
+          setExportProgress(null)
+        }
+        return
+      }
+
       if (!image || exporting) return
 
       if (toolId === "bgremove") {
@@ -362,14 +473,25 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setStep("export")
       showToast(`Export queued · ${image.name.replace(/\.[^.]+$/, "")}.${ext} · imacto`)
     },
-    [image, exporting, toolState, showToast, bgPreview, bgBrush.editedUrl, wmPreview.status, wmMask.version]
+    [
+      image,
+      video,
+      exporting,
+      toolState,
+      showToast,
+      bgPreview,
+      bgBrush.editedUrl,
+      wmPreview.status,
+      wmMask.version,
+    ]
   )
 
   useEffect(() => {
     return () => {
       if (image?.objectUrl) revokeImageUrl(image.objectUrl)
+      if (video?.objectUrl) revokeVideoUrl(video.objectUrl)
     }
-  }, [image?.objectUrl])
+  }, [image?.objectUrl, video?.objectUrl])
 
   // Drop any stale background-removal preview/brush whenever the source image
   // changes (removal is explicit now, so nothing re-runs automatically).
@@ -403,7 +525,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StudioContextValue>(
     () => ({
       image,
+      video,
       loaded,
+      videoLoaded,
       zoom,
       setZoom,
       step,
@@ -415,7 +539,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       handleUnload,
       handleExport,
       updateCropRegion,
+      updateActiveVtrimClip,
       exporting,
+      exportProgress,
+      ffmpegStatus,
+      downloadFfmpeg,
+      forgetFfmpeg: handleForgetFfmpeg,
       bgModel,
       downloadBgModel,
       forgetBgModel,
@@ -434,7 +563,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }),
     [
       image,
+      video,
       loaded,
+      videoLoaded,
       zoom,
       step,
       toast,
@@ -444,7 +575,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       handleUnload,
       handleExport,
       updateCropRegion,
+      updateActiveVtrimClip,
       exporting,
+      exportProgress,
+      ffmpegStatus,
+      downloadFfmpeg,
+      handleForgetFfmpeg,
       bgModel,
       downloadBgModel,
       forgetBgModel,

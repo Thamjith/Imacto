@@ -2,11 +2,13 @@ import { type ComponentType, type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
 import { TOOL_META, type ToolId, type ToolState } from "@/constants/tools"
 import { type LoadedImage } from "@/lib/imageUpload"
+import { type LoadedVideo } from "@/lib/videoUpload"
 import { BgRemovePanel } from "./BgRemovePanel"
 import { CompressPanel } from "./CompressPanel"
 import { ConvertPanel } from "./ConvertPanel"
 import { CropPanel } from "./CropPanel"
 import { RotatePanel } from "./RotatePanel"
+import { VTrimPanel } from "./VTrimPanel"
 import { WatermarkPanel } from "./WatermarkPanel"
 
 const PANELS = {
@@ -16,6 +18,7 @@ const PANELS = {
   rotate: RotatePanel,
   bgremove: BgRemovePanel,
   watermark: WatermarkPanel,
+  vtrim: VTrimPanel,
 } satisfies Record<ToolId, ComponentType<never>>
 
 interface RightPanelProps {
@@ -26,6 +29,7 @@ interface RightPanelProps {
   disabled?: boolean
   exporting?: boolean
   image: LoadedImage | null
+  video: LoadedVideo | null
 }
 
 export function RightPanel({
@@ -36,10 +40,9 @@ export function RightPanel({
   disabled,
   exporting,
   image,
+  video,
 }: RightPanelProps) {
   const meta = TOOL_META[tool]
-  // Dynamic per-tool dispatch: each panel has a distinct, incompatible props
-  // shape, so the lookup is widened and the props are built per-branch below.
   const Panel = PANELS[tool] as unknown as ComponentType<Record<string, unknown>>
 
   const update =
@@ -57,7 +60,19 @@ export function RightPanel({
         }
       : tool === "compress"
         ? { state: toolState.compress, set: update("compress"), image }
-        : { state: toolState[tool], set: update(tool), image }
+        : tool === "vtrim"
+          ? { state: toolState.vtrim, set: update("vtrim"), video }
+          : { state: toolState[tool], set: update(tool), image }
+
+  const clipCount = tool === "vtrim" ? toolState.vtrim.clips.length : 0
+  const exportLabel =
+    exporting
+      ? "Exporting…"
+      : tool === "vtrim" && clipCount > 1
+        ? `Export ${clipCount} clips`
+        : tool === "vtrim" && clipCount === 1
+          ? "Export clip"
+          : "Export file"
 
   return (
     <aside className="rightpanel">
@@ -74,7 +89,7 @@ export function RightPanel({
       <div className="rp-footer">
         <Button className="btn-primary w-full" onClick={onExport} disabled={disabled || exporting}>
           <i className="ti ti-download" />
-          {exporting ? "Exporting…" : "Export file"}
+          {exportLabel}
         </Button>
       </div>
     </aside>

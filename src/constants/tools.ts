@@ -60,6 +60,22 @@ export interface WatermarkToolState {
   format: string
 }
 
+export interface VideoClip {
+  id: string
+  start: number
+  end: number
+  label?: string
+}
+
+export interface VTrimToolState {
+  clips: VideoClip[]
+  activeClipId: string | null
+  pendingIn: number | null
+  pendingOut: number | null
+  accuracy: "fast" | "accurate"
+  format: "keep" | "mp4" | "webm"
+}
+
 export interface ToolState {
   crop: CropToolState
   compress: CompressToolState
@@ -67,9 +83,16 @@ export interface ToolState {
   rotate: RotateToolState
   bgremove: BgRemoveToolState
   watermark: WatermarkToolState
+  vtrim: VTrimToolState
 }
 
 export type ToolId = keyof ToolState
+
+export type VideoSidebarId = "vtrim" | "vconvert" | "vcompress"
+
+export function isVideoToolId(id: string): id is "vtrim" {
+  return id === "vtrim"
+}
 
 export const IMAGE_TOOLS: ToolDef[] = [
   { id: "crop", label: "Crop & resize", icon: "ti-crop" },
@@ -86,6 +109,16 @@ export const VIDEO_TOOLS: ToolDef[] = [
   { id: "vcompress", label: "Compress video", icon: "ti-arrows-minimize" },
 ]
 
+export const VIDEO_TOOL_IDS = VIDEO_TOOLS.map((t) => t.id) as VideoSidebarId[]
+
+export const IMAGE_TOOL_IDS = IMAGE_TOOLS.map((t) => t.id) as ToolId[]
+
+export const ENABLED_IMAGE_TOOL_IDS = IMAGE_TOOLS.filter((t) => !t.soon).map((t) => t.id) as ToolId[]
+
+export const ENABLED_VIDEO_TOOL_IDS: VideoSidebarId[] = ["vtrim"]
+
+export const ENABLED_TOOL_IDS: ToolId[] = [...ENABLED_IMAGE_TOOL_IDS, "vtrim"]
+
 export const TOOL_META: Record<string, ToolMetaEntry> = {
   crop: { icon: "ti-crop", title: "Crop & resize", sub: "drag handles or set manually" },
   compress: { icon: "ti-arrows-minimize", title: "Compress", sub: "balance quality and file size" },
@@ -93,11 +126,8 @@ export const TOOL_META: Record<string, ToolMetaEntry> = {
   rotate: { icon: "ti-rotate-clockwise", title: "Rotate & flip", sub: "reorient your image" },
   bgremove: { icon: "ti-eraser", title: "Background remove", sub: "isolate the subject" },
   watermark: { icon: "ti-eraser-off", title: "Watermark remove", sub: "paint and inpaint away marks" },
+  vtrim: { icon: "ti-scissors", title: "Trim & clip", sub: "cut multiple segments from your video" },
 }
-
-export const IMAGE_TOOL_IDS = IMAGE_TOOLS.map((t) => t.id)
-
-export const ENABLED_TOOL_IDS = IMAGE_TOOLS.filter((t) => !t.soon).map((t) => t.id)
 
 export const DEFAULT_TOOL_STATE: ToolState = {
   crop: {
@@ -114,4 +144,12 @@ export const DEFAULT_TOOL_STATE: ToolState = {
   rotate: { rotation: 0, flipH: false, flipV: false, format: "keep" },
   bgremove: { model: "isnet", bg: "transparent", format: "png", brushMode: "off", brushSize: 28 },
   watermark: { brushMode: "paint", brushSize: 32, format: "png" },
+  vtrim: {
+    clips: [],
+    activeClipId: null,
+    pendingIn: null,
+    pendingOut: null,
+    accuracy: "fast",
+    format: "keep",
+  },
 }
