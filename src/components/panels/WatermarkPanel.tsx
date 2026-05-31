@@ -20,8 +20,8 @@ const FORMAT_OPTIONS = [
 ]
 
 const BRUSH_MODES: ChipOption[] = [
-  { id: "paint", label: "Paint" },
-  { id: "erase", label: "Erase" },
+  { id: "paint", label: "Mark" },
+  { id: "erase", label: "Unmark" },
 ]
 
 type Phase = "idle" | "downloading" | "checking"
@@ -95,7 +95,8 @@ export function WatermarkPanel({ state, set }: WatermarkPanelProps) {
     <>
       <PanelSection label="mark watermark">
         <p className="text-[11px] leading-relaxed text-[var(--color-text-tertiary)]">
-          Paint over the watermark in the preview. Red overlay shows the area that will be removed.
+          Mark brushes over the watermark — the red overlay shows what will be removed. Unmark
+          removes parts of the mask if you marked too much.
         </p>
         <div className="mt-3">
           <ChipGroup
@@ -104,6 +105,11 @@ export function WatermarkPanel({ state, set }: WatermarkPanelProps) {
             onChange={(brushMode) => set({ brushMode: brushMode as MaskBrushMode })}
           />
         </div>
+        <p className="mt-2 text-[10px] leading-tight text-[var(--color-text-tertiary)]">
+          {state.brushMode === "paint"
+            ? "Mark — add to the removal area."
+            : "Unmark — subtract from the removal area."}
+        </p>
         <div className="mt-3 flex flex-col gap-3">
           <SliderField
             label="Brush size"

@@ -39,22 +39,30 @@ export function WatermarkMaskCanvas({
     const ctx = canvas?.getContext("2d")
     const imageCanvas = mask.getImageCanvas()
     const maskCanvas = mask.getMaskCanvas()
-    if (!canvas || !ctx || !imageCanvas || !maskCanvas) return
+    const maskCtx = maskCanvas?.getContext("2d")
+    if (!canvas || !ctx || !imageCanvas || !maskCanvas || !maskCtx) return
 
     ctx.clearRect(0, 0, displayW, displayH)
     ctx.drawImage(imageCanvas, 0, 0, displayW, displayH)
 
+    const maskData = maskCtx.getImageData(0, 0, sourceWidth, sourceHeight)
     const overlay = document.createElement("canvas")
     overlay.width = sourceWidth
     overlay.height = sourceHeight
     const overlayCtx = overlay.getContext("2d")
     if (!overlayCtx) return
 
-    overlayCtx.drawImage(maskCanvas, 0, 0)
-    overlayCtx.globalCompositeOperation = "source-in"
-    overlayCtx.fillStyle = "rgba(248, 113, 113, 0.55)"
-    overlayCtx.fillRect(0, 0, overlay.width, overlay.height)
-
+    const overlayData = overlayCtx.createImageData(sourceWidth, sourceHeight)
+    for (let i = 0; i < sourceWidth * sourceHeight; i += 1) {
+      const px = i * 4
+      if (maskData.data[px] > 127) {
+        overlayData.data[px] = 248
+        overlayData.data[px + 1] = 113
+        overlayData.data[px + 2] = 113
+        overlayData.data[px + 3] = 140
+      }
+    }
+    overlayCtx.putImageData(overlayData, 0, 0)
     ctx.drawImage(overlay, 0, 0, displayW, displayH)
   }, [displayH, displayW, mask, sourceHeight, sourceWidth])
 
@@ -93,6 +101,7 @@ export function WatermarkMaskCanvas({
     drawingRef.current = false
     lastRef.current = null
     mask.endStroke()
+    redraw()
   }
 
   return (
