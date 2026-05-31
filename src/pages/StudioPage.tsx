@@ -21,6 +21,7 @@ export function StudioPage() {
   }, [tool, toolId, navigate])
 
   const bgRemoveActive = tool === "bgremove"
+  const watermarkActive = tool === "watermark"
 
   if (!tool) return <Navigate to="/crop" replace />
 
@@ -57,6 +58,12 @@ export function StudioPage() {
             bgBrush={studio.bgBrush}
             brushMode={studio.toolState.bgremove.brushMode}
             brushSize={studio.toolState.bgremove.brushSize}
+            watermarkActive={watermarkActive}
+            wmPreview={studio.wmPreview}
+            wmPreviewValid={studio.wmPreviewValid}
+            wmMask={studio.wmMask}
+            wmBrushMode={studio.toolState.watermark.brushMode}
+            wmBrushSize={studio.toolState.watermark.brushSize}
           />
           {studio.toast && (
             <div className="toast">
@@ -70,7 +77,11 @@ export function StudioPage() {
           toolState={studio.toolState}
           setToolState={studio.setToolState}
           onExport={handleExport}
-          disabled={!studio.loaded || (tool === "bgremove" && !studio.bgModel.downloaded)}
+          disabled={
+            !studio.loaded ||
+            (tool === "bgremove" && !studio.bgModel.downloaded) ||
+            (tool === "watermark" && !studio.wmModel.downloaded)
+          }
           exporting={studio.exporting}
           image={studio.image}
         />

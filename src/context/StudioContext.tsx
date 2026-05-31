@@ -20,18 +20,34 @@ import {
   getModelStatus,
   previewBackgroundRemoval,
   type BgModelStatus,
-  type DownloadProgress,
+  type DownloadProgress as BgDownloadProgress,
   type ModelVariant,
 } from "@/lib/backgroundRemoval"
+import {
+  downloadModel as downloadWmModelLib,
+  exportWatermarkRemoval,
+  forgetModel as forgetWmModelLib,
+  getModelStatus as getWmModelStatus,
+  previewWatermarkRemoval,
+  type WmModelStatus,
+  type DownloadProgress as WmDownloadProgress,
+} from "@/lib/watermarkRemoval"
 import { loadImageFromFile, revokeImageUrl, type LoadedImage } from "@/lib/imageUpload"
 import { useBgBrush, type BgBrush } from "@/hooks/useBgBrush"
+import { useWatermarkMask, type WatermarkMask } from "@/hooks/useWatermarkMask"
 import type { Box } from "@/lib/cropGeometry"
 
 type Step = "upload" | "edit" | "export"
 type BgPreviewStatus = "idle" | "processing" | "ready" | "error"
+type WmPreviewStatus = "idle" | "processing" | "ready" | "error"
 
 export interface BgPreviewState {
   status: BgPreviewStatus
+  url: string | null
+}
+
+export interface WmPreviewState {
+  status: WmPreviewStatus
   url: string | null
 }
 
@@ -54,13 +70,21 @@ export interface StudioContextValue {
   downloadBgModel: (
     version: string | null,
     variant: ModelVariant,
-    onProgress?: (progress: DownloadProgress) => void
+    onProgress?: (progress: BgDownloadProgress) => void
   ) => Promise<string>
   forgetBgModel: () => void
   bgPreview: BgPreviewState
   runBgPreview: () => Promise<void>
   resetBgPreview: () => void
   bgBrush: BgBrush
+  wmModel: WmModelStatus
+  downloadWmModel: (onProgress?: (progress: WmDownloadProgress) => void) => Promise<string>
+  forgetWmModel: () => void
+  wmPreview: WmPreviewState
+  wmPreviewValid: boolean
+  runWmPreview: () => Promise<void>
+  resetWmPreview: () => void
+  wmMask: WatermarkMask
 }
 
 const StudioContext = createContext<StudioContextValue | null>(null)
@@ -85,9 +109,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [exporting, setExporting] = useState(false)
   const [bgModel, setBgModel] = useState<BgModelStatus>(() => getModelStatus())
   const [bgPreview, setBgPreview] = useState<BgPreviewState>({ status: "idle", url: null })
+  const [wmModel, setWmModel] = useState<WmModelStatus>(() => getWmModelStatus())
+  const [wmPreview, setWmPreview] = useState<WmPreviewState>({ status: "idle", url: null })
   const bgRunIdRef = useRef(0)
   const bgPreviewUrlRef = useRef<string | null>(null)
+  const wmRunIdRef = useRef(0)
+  const wmPreviewUrlRef = useRef<string | null>(null)
+  const wmPreviewMaskVersionRef = useRef(0)
   const bgBrush = useBgBrush()
+  const wmMask = useWatermarkMask()
 
   const downloadBgModel = useCallback<StudioContextValue["downloadBgModel"]>(
     async (version, variant, onProgress) => {
@@ -101,6 +131,27 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const forgetBgModel = useCallback(() => {
     forgetModel()
     setBgModel(getModelStatus())
+  }, [])
+
+  const downloadWmModel = useCallback<StudioContextValue["downloadWmModel"]>(async (onProgress) => {
+    const resolved = await downloadWmModelLib(onProgress)
+    setWmModel(getWmModelStatus())
+    return resolved
+  }, [])
+
+  const forgetWmModel = useCallback(() => {
+    forgetWmModelLib()
+    setWmModel(getWmModelStatus())
+  }, [])
+
+  const resetWmPreview = useCallback(() => {
+    wmRunIdRef.current += 1
+    if (wmPreviewUrlRef.current) {
+      URL.revokeObjectURL(wmPreviewUrlRef.current)
+      wmPreviewUrlRef.current = null
+    }
+    wmPreviewMaskVersionRef.current = 0
+    setWmPreview({ status: "idle", url: null })
   }, [])
 
   const resetBgPreview = useCallback(() => {
@@ -136,6 +187,31 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (bgRunIdRef.current === runId) setBgPreview({ status: "error", url: null })
     }
   }, [image])
+
+  const runWmPreview = useCallback(async () => {
+    if (!getWmModelStatus().downloaded || !image) return
+    const maskCanvas = wmMask.getMaskCanvas()
+    if (!maskCanvas || !wmMask.hasMask) return
+
+    const runId = ++wmRunIdRef.current
+    if (wmPreviewUrlRef.current) {
+      URL.revokeObjectURL(wmPreviewUrlRef.current)
+      wmPreviewUrlRef.current = null
+    }
+    setWmPreview({ status: "processing", url: null })
+    try {
+      const url = await previewWatermarkRemoval(image, maskCanvas)
+      if (wmRunIdRef.current !== runId) {
+        URL.revokeObjectURL(url)
+        return
+      }
+      wmPreviewUrlRef.current = url
+      wmPreviewMaskVersionRef.current = wmMask.version
+      setWmPreview({ status: "ready", url })
+    } catch {
+      if (wmRunIdRef.current === runId) setWmPreview({ status: "error", url: null })
+    }
+  }, [image, wmMask])
 
   const loaded = image !== null
 
@@ -227,6 +303,37 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      if (toolId === "watermark") {
+        if (!getWmModelStatus().downloaded) {
+          showToast("Download the watermark-removal model first.", 3200)
+          return
+        }
+        if (wmPreview.status !== "ready" || !wmPreviewUrlRef.current) {
+          showToast("Run watermark removal first.", 3200)
+          return
+        }
+        if (wmMask.version !== wmPreviewMaskVersionRef.current) {
+          showToast("Mask changed — run watermark removal again.", 3200)
+          return
+        }
+        setExporting(true)
+        try {
+          const result = await exportWatermarkRemoval(
+            wmPreviewUrlRef.current,
+            image,
+            toolState.watermark
+          )
+          setStep("export")
+          showToast(`Downloaded · ${result.filename} · ${result.sizeLabel}`, 3600)
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Watermark removal export failed."
+          showToast(message, 3600)
+        } finally {
+          setExporting(false)
+        }
+        return
+      }
+
       if (toolId === "crop" || toolId === "compress" || toolId === "convert" || toolId === "rotate") {
         setExporting(true)
         try {
@@ -255,7 +362,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setStep("export")
       showToast(`Export queued · ${image.name.replace(/\.[^.]+$/, "")}.${ext} · imacto`)
     },
-    [image, exporting, toolState, showToast, bgPreview, bgBrush.editedUrl]
+    [image, exporting, toolState, showToast, bgPreview, bgBrush.editedUrl, wmPreview.status, wmMask.version]
   )
 
   useEffect(() => {
@@ -272,6 +379,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       s.bgremove.brushMode === "off" ? s : { ...s, bgremove: { ...s.bgremove, brushMode: "off" } }
     )
   }, [image?.objectUrl, resetBgPreview])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset preview when source image changes
+    resetWmPreview()
+  }, [image?.objectUrl, resetWmPreview])
+
+  useEffect(() => {
+    if (image) void wmMask.init(image)
+  }, [image?.objectUrl, wmMask.init])
+
+  const wmPreviewValid =
+    wmPreview.status === "ready" && wmMask.version === wmPreviewMaskVersionRef.current
 
   // Seed the manual-brush work canvas from the model cutout once it's ready.
   const initBaseline = bgBrush.initBaseline
@@ -304,6 +423,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       runBgPreview,
       resetBgPreview,
       bgBrush,
+      wmModel,
+      downloadWmModel,
+      forgetWmModel,
+      wmPreview,
+      wmPreviewValid,
+      runWmPreview,
+      resetWmPreview,
+      wmMask,
     }),
     [
       image,
@@ -325,6 +452,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       runBgPreview,
       resetBgPreview,
       bgBrush,
+      wmModel,
+      downloadWmModel,
+      forgetWmModel,
+      wmPreview,
+      wmPreviewValid,
+      runWmPreview,
+      resetWmPreview,
+      wmMask,
     ]
   )
 

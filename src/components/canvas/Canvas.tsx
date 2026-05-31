@@ -2,9 +2,10 @@ import { type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
 import { DropZone } from "./DropZone"
 import { Preview } from "./Preview"
-import { type BrushMode, type CropToolState } from "@/constants/tools"
+import { type BrushMode, type CropToolState, type MaskBrushMode } from "@/constants/tools"
 import { type BgBrush } from "@/hooks/useBgBrush"
-import { type BgPreviewState } from "@/context/StudioContext"
+import { type WatermarkMask } from "@/hooks/useWatermarkMask"
+import { type BgPreviewState, type WmPreviewState } from "@/context/StudioContext"
 import { type LoadedImage } from "@/lib/imageUpload"
 import { type Box } from "@/lib/cropGeometry"
 
@@ -28,6 +29,12 @@ interface CanvasProps {
   bgBrush: BgBrush
   brushMode?: BrushMode
   brushSize?: number
+  watermarkActive?: boolean
+  wmPreview: WmPreviewState
+  wmPreviewValid: boolean
+  wmMask: WatermarkMask
+  wmBrushMode?: MaskBrushMode
+  wmBrushSize?: number
 }
 
 export function Canvas({
@@ -50,6 +57,12 @@ export function Canvas({
   bgBrush,
   brushMode = "off",
   brushSize = 28,
+  watermarkActive = false,
+  wmPreview,
+  wmPreviewValid,
+  wmMask,
+  wmBrushMode = "paint",
+  wmBrushSize = 32,
 }: CanvasProps) {
   if (!loaded || !image) {
     return (
@@ -69,8 +82,14 @@ export function Canvas({
       : { x: 0, y: 0, width: image.width, height: image.height }
 
   const bgPreviewReady = bgRemoveActive && bgPreview?.status === "ready" && bgPreview?.url
-  const previewSrc = bgPreviewReady ? bgBrush?.editedUrl ?? bgPreview.url : image.objectUrl
+  const wmPreviewReady = watermarkActive && wmPreviewValid && wmPreview?.url
+  const previewSrc = wmPreviewReady
+    ? wmPreview.url
+    : bgPreviewReady
+      ? bgBrush?.editedUrl ?? bgPreview.url
+      : image.objectUrl
   const brushActive = bgRemoveActive && brushMode !== "off"
+  const wmMaskActive = watermarkActive && !wmPreviewValid && wmMask?.ready
 
   return (
     <div className="canvas">
@@ -92,11 +111,25 @@ export function Canvas({
             cropAspect={cropState?.aspect}
             onCropRegionChange={onCropRegionChange}
             bgFill={bgRemoveActive ? bgFill : null}
-            processing={bgRemoveActive && bgPreview?.status === "processing"}
+            processing={
+              (bgRemoveActive && bgPreview?.status === "processing") ||
+              (watermarkActive && wmPreview?.status === "processing")
+            }
+            processingLabel={
+              watermarkActive && wmPreview?.status === "processing"
+                ? "Removing watermark…"
+                : bgRemoveActive && bgPreview?.status === "processing"
+                  ? "Removing background…"
+                  : undefined
+            }
             brushActive={brushActive}
             brushMode={brushMode}
             brushSize={brushSize}
             brush={bgBrush}
+            wmMaskActive={wmMaskActive}
+            wmBrushMode={wmBrushMode}
+            wmBrushSize={wmBrushSize}
+            wmMask={wmMask}
           />
           <div className="meta-row">
             <span>
@@ -111,7 +144,29 @@ export function Canvas({
         </div>
       </div>
       <div className="canvas-tools">
-        {brushActive ? (
+        {wmMaskActive ? (
+          <>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() => wmMask?.undo()}
+              disabled={!wmMask?.canUndo}
+              title="Undo mask stroke"
+            >
+              <i className="ti ti-arrow-back-up" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() => wmMask?.redo()}
+              disabled={!wmMask?.canRedo}
+              title="Redo mask stroke"
+            >
+              <i className="ti ti-arrow-forward-up" />
+            </Button>
+            <span className="canvas-tools-sep" />
+          </>
+        ) : brushActive ? (
           <>
             <Button
               variant="outline"

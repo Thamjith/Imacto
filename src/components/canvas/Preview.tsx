@@ -2,8 +2,10 @@ import { useMemo, type CSSProperties } from "react"
 import { cn } from "@/lib/utils"
 import { CropOverlay } from "./CropOverlay"
 import { BgBrushCanvas } from "./BgBrushCanvas"
-import { type BrushMode } from "@/constants/tools"
+import { WatermarkMaskCanvas } from "./WatermarkMaskCanvas"
+import { type BrushMode, type MaskBrushMode } from "@/constants/tools"
 import { type BgBrush } from "@/hooks/useBgBrush"
+import { type WatermarkMask } from "@/hooks/useWatermarkMask"
 import { type Box } from "@/lib/cropGeometry"
 
 function bgFillStyle(bgFill: string | null): CSSProperties {
@@ -36,10 +38,15 @@ interface PreviewProps {
   onCropRegionChange?: (region: Box) => void
   bgFill?: string | null
   processing?: boolean
+  processingLabel?: string
   brushActive?: boolean
   brushMode?: BrushMode
   brushSize?: number
   brush?: BgBrush | null
+  wmMaskActive?: boolean
+  wmBrushMode?: MaskBrushMode
+  wmBrushSize?: number
+  wmMask?: WatermarkMask | null
 }
 
 export function Preview({
@@ -59,10 +66,15 @@ export function Preview({
   onCropRegionChange,
   bgFill = null,
   processing = false,
+  processingLabel,
   brushActive = false,
   brushMode = "off",
   brushSize = 28,
   brush = null,
+  wmMaskActive = false,
+  wmBrushMode = "paint",
+  wmBrushSize = 32,
+  wmMask = null,
 }: PreviewProps) {
   const transform = `rotate(${rotation}deg) scale(${flipH ? -1 : 1}, ${flipV ? -1 : 1})`
   const scale = zoom / 100
@@ -71,6 +83,7 @@ export function Preview({
 
   const fillStyle = bgFillStyle(bgFill)
   const showBrush = brushActive && brushMode !== "off" && brush?.ready
+  const showWmMask = wmMaskActive && wmMask?.ready
 
   const label = useMemo(() => {
     if (showCropOverlay && cropRegion) {
@@ -90,7 +103,17 @@ export function Preview({
         ...fillStyle,
       }}
     >
-      {showBrush && brush ? (
+      {showWmMask && wmMask ? (
+        <WatermarkMaskCanvas
+          displayW={displayW}
+          displayH={displayH}
+          sourceWidth={sourceWidth}
+          sourceHeight={sourceHeight}
+          mode={wmBrushMode}
+          brushSize={wmBrushSize}
+          mask={wmMask}
+        />
+      ) : showBrush && brush ? (
         <BgBrushCanvas
           displayW={displayW}
           displayH={displayH}
@@ -107,7 +130,7 @@ export function Preview({
       {processing ? (
         <div className="preview-processing">
           <i className="ti ti-loader-2 spin" />
-          <span>Removing background…</span>
+          <span>{processingLabel ?? "Processing…"}</span>
         </div>
       ) : null}
       {showCropOverlay && cropRegion && onCropRegionChange ? (

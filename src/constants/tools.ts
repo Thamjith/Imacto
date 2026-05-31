@@ -15,6 +15,7 @@ export interface ToolMetaEntry {
 }
 
 export type BrushMode = "off" | "erase" | "restore"
+export type MaskBrushMode = "paint" | "erase"
 
 export interface CropToolState {
   aspect: string
@@ -54,10 +55,9 @@ export interface BgRemoveToolState {
 }
 
 export interface WatermarkToolState {
-  text: string
-  position: string
-  opacity: number
-  size: number
+  brushMode: MaskBrushMode
+  brushSize: number
+  format: string
 }
 
 export interface ToolState {
@@ -77,7 +77,7 @@ export const IMAGE_TOOLS: ToolDef[] = [
   { id: "convert", label: "Convert format", icon: "ti-transform" },
   { id: "rotate", label: "Rotate & flip", icon: "ti-rotate-clockwise" },
   { id: "bgremove", label: "Background remove", icon: "ti-eraser" },
-  { id: "watermark", label: "Watermark", icon: "ti-typography", soon: true },
+  { id: "watermark", label: "Watermark remove", icon: "ti-eraser-off" },
 ]
 
 export const VIDEO_TOOLS: ToolDef[] = [
@@ -92,7 +92,7 @@ export const TOOL_META: Record<string, ToolMetaEntry> = {
   convert: { icon: "ti-transform", title: "Convert format", sub: "change file type" },
   rotate: { icon: "ti-rotate-clockwise", title: "Rotate & flip", sub: "reorient your image" },
   bgremove: { icon: "ti-eraser", title: "Background remove", sub: "isolate the subject" },
-  watermark: { icon: "ti-typography", title: "Watermark", sub: "overlay text or a mark" },
+  watermark: { icon: "ti-eraser-off", title: "Watermark remove", sub: "paint and inpaint away marks" },
 }
 
 export const IMAGE_TOOL_IDS = IMAGE_TOOLS.map((t) => t.id)
@@ -113,5 +113,5 @@ export const DEFAULT_TOOL_STATE: ToolState = {
   convert: { format: "webp", profile: "sRGB", bg: "white" },
   rotate: { rotation: 0, flipH: false, flipV: false, format: "keep" },
   bgremove: { model: "isnet", bg: "transparent", format: "png", brushMode: "off", brushSize: 28 },
-  watermark: { text: "© studio 2026", position: "BR", opacity: 60, size: 24 },
+  watermark: { brushMode: "paint", brushSize: 32, format: "png" },
 }
