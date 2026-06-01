@@ -82,6 +82,7 @@ export function WatermarkPanel({ state, set }: WatermarkPanelProps) {
         description="Watermark removal runs the LaMa inpainting model entirely in your browser via ONNX Runtime + WebAssembly. Paint over the watermark, then the model fills in the masked area. Your images are never uploaded — only the model weights are downloaded (once) and cached locally."
         repoUrl={MODEL_REPO_URL}
         modelSizeLabel={MODEL_SIZE_LABEL}
+        downloadButtonLabel="Download model"
         busy={busy}
         progress={progress}
         progressLabel={progressLabel}

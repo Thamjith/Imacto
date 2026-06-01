@@ -137,6 +137,7 @@ export function BgRemovePanel({ state, set }: BgRemovePanelProps) {
         description="Background removal runs a neural segmentation model (IS-Net) entirely in your browser via ONNX Runtime + WebAssembly. Your images are never uploaded — only the model weights are downloaded (once) and cached locally for future use."
         repoUrl={MODEL_REPO_URL}
         modelSizeLabel={modelSize(state.model)}
+        downloadButtonLabel="Download model"
         busy={busy}
         progress={progress}
         progressLabel={progressLabel}

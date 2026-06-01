@@ -72,15 +72,13 @@ export function ModelConsentGate({
           </div>
         </div>
       ) : (
-        <Button
-          className="btn-primary consent-download-btn h-auto min-h-[34px] w-full whitespace-normal px-3.5 py-2.5"
-          onClick={onDownload}
-        >
-          <i className="ti ti-download" />
-          <span>
-            {downloadButtonLabel} ({modelSizeLabel})
-          </span>
-        </Button>
+        <div className="consent-download-wrap">
+          <Button className="btn-primary w-full" onClick={onDownload}>
+            <i className="ti ti-download" />
+            <span>{downloadButtonLabel}</span>
+          </Button>
+          <p className="consent-download-info">{modelSizeLabel} · one-time download</p>
+        </div>
       )}
 
       {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
