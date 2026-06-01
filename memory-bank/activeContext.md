@@ -1,12 +1,10 @@
 # Active Context — Imacto Studio
 
-_Last updated: 2026-05-31 (Video trim & clip — multi-clip export)_
+_Last updated: 2026-05-31 (Video convert format enabled)_
 
 ## Current work focus
 
-Implemented **Trim & clip** (`/vtrim`) — the first real video tool. Users upload MP4/WebM/MOV
-(≤25 MB), mark multiple in/out segments on a timeline, and export each clip locally via
-**FFmpeg.wasm** (lazy-loaded, consent-gated, cached in browser).
+**Video convert format** (`/vconvert`) is now enabled alongside **Trim & clip** (`/vtrim`). Both use FFmpeg.wasm client-side.
 
 ## Recent changes
 
@@ -21,9 +19,15 @@ Implemented **Trim & clip** (`/vtrim`) — the first real video tool. Users uplo
 
 - **Real & working (image):** Crop & resize, Compress, Convert format, Rotate & flip,
   Background remove.
-- **Real & working (video):** Trim & clip (`vtrim`) — multi-clip export.
-- **Stubbed:** Watermark (image); Convert format + Compress video (video sidebar, disabled).
-- **Video convert/compress:** sidebar placeholders only.
+- **Real & working (video):** Trim & clip (`vtrim`), Convert format (`vconvert`).
+- **Stubbed:** Watermark (image); Compress video (`vcompress`, sidebar disabled).
+
+### Video convert (`vconvert`, enabled 2026-05-31)
+- **Engine:** shared FFmpeg.wasm consent gate (`FfmpegEngineGate`).
+- **Targets:** MP4 (H.264+AAC), WebM (VP9+Opus), MOV (H.264+AAC).
+- **Presets:** High quality, Balanced, Fast encode (CRF + x264/vp9 preset tuning).
+- **Export:** full video re-encode → `*-converted.{ext}` download.
+- **UI:** playback-only video preview (no timeline); format + quality panel with size estimate.
 
 ### Video trim (`vtrim`, enabled 2026-05-31)
 - **Engine:** FFmpeg.wasm (~31 MB core, lazy-loaded from CDN). Consent gate in `VTrimPanel`
@@ -37,7 +41,7 @@ Implemented **Trim & clip** (`/vtrim`) — the first real video tool. Users uplo
 
 ## Next steps (suggested)
 
-1. **Video convert / compress** tools (`vconvert`, `vcompress`).
+1. **Video compress** (`vcompress`).
 2. **Watermark** rendering (image).
 3. Optional ZIP download for multi-clip batch.
 4. Frame-rate metadata for snap-to-frame on timeline.

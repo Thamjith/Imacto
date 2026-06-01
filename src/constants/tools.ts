@@ -76,6 +76,11 @@ export interface VTrimToolState {
   format: "keep" | "mp4" | "webm"
 }
 
+export interface VConvertToolState {
+  format: "mp4" | "webm" | "mov"
+  preset: "high" | "balanced" | "fast"
+}
+
 export interface ToolState {
   crop: CropToolState
   compress: CompressToolState
@@ -84,14 +89,15 @@ export interface ToolState {
   bgremove: BgRemoveToolState
   watermark: WatermarkToolState
   vtrim: VTrimToolState
+  vconvert: VConvertToolState
 }
 
 export type ToolId = keyof ToolState
 
 export type VideoSidebarId = "vtrim" | "vconvert" | "vcompress"
 
-export function isVideoToolId(id: string): id is "vtrim" {
-  return id === "vtrim"
+export function isVideoToolId(id: string): id is "vtrim" | "vconvert" {
+  return id === "vtrim" || id === "vconvert"
 }
 
 export const IMAGE_TOOLS: ToolDef[] = [
@@ -115,9 +121,9 @@ export const IMAGE_TOOL_IDS = IMAGE_TOOLS.map((t) => t.id) as ToolId[]
 
 export const ENABLED_IMAGE_TOOL_IDS = IMAGE_TOOLS.filter((t) => !t.soon).map((t) => t.id) as ToolId[]
 
-export const ENABLED_VIDEO_TOOL_IDS: VideoSidebarId[] = ["vtrim"]
+export const ENABLED_VIDEO_TOOL_IDS: VideoSidebarId[] = ["vtrim", "vconvert"]
 
-export const ENABLED_TOOL_IDS: ToolId[] = [...ENABLED_IMAGE_TOOL_IDS, "vtrim"]
+export const ENABLED_TOOL_IDS: ToolId[] = [...ENABLED_IMAGE_TOOL_IDS, "vtrim", "vconvert"]
 
 export const TOOL_META: Record<string, ToolMetaEntry> = {
   crop: { icon: "ti-crop", title: "Crop & resize", sub: "drag handles or set manually" },
@@ -127,6 +133,7 @@ export const TOOL_META: Record<string, ToolMetaEntry> = {
   bgremove: { icon: "ti-eraser", title: "Background remove", sub: "isolate the subject" },
   watermark: { icon: "ti-eraser-off", title: "Watermark remove", sub: "paint and inpaint away marks" },
   vtrim: { icon: "ti-scissors", title: "Trim & clip", sub: "cut multiple segments from your video" },
+  vconvert: { icon: "ti-transform", title: "Convert format", sub: "change video container and codec" },
 }
 
 export const DEFAULT_TOOL_STATE: ToolState = {
@@ -151,5 +158,9 @@ export const DEFAULT_TOOL_STATE: ToolState = {
     pendingOut: null,
     accuracy: "fast",
     format: "keep",
+  },
+  vconvert: {
+    format: "mp4",
+    preset: "balanced",
   },
 }

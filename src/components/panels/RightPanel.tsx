@@ -8,6 +8,7 @@ import { CompressPanel } from "./CompressPanel"
 import { ConvertPanel } from "./ConvertPanel"
 import { CropPanel } from "./CropPanel"
 import { RotatePanel } from "./RotatePanel"
+import { VConvertPanel } from "./VConvertPanel"
 import { VTrimPanel } from "./VTrimPanel"
 import { WatermarkPanel } from "./WatermarkPanel"
 
@@ -19,6 +20,7 @@ const PANELS = {
   bgremove: BgRemovePanel,
   watermark: WatermarkPanel,
   vtrim: VTrimPanel,
+  vconvert: VConvertPanel,
 } satisfies Record<ToolId, ComponentType<never>>
 
 interface RightPanelProps {
@@ -62,7 +64,9 @@ export function RightPanel({
         ? { state: toolState.compress, set: update("compress"), image }
         : tool === "vtrim"
           ? { state: toolState.vtrim, set: update("vtrim"), video }
-          : { state: toolState[tool], set: update(tool), image }
+          : tool === "vconvert"
+            ? { state: toolState.vconvert, set: update("vconvert"), video }
+            : { state: toolState[tool], set: update(tool), image }
 
   const clipCount = tool === "vtrim" ? toolState.vtrim.clips.length : 0
   const exportLabel =

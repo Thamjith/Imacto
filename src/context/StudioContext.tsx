@@ -19,7 +19,7 @@ import {
   type FfmpegProgress,
   type FfmpegStatus,
 } from "@/lib/ffmpegClient"
-import { exportVideoClips, type VideoExportProgress } from "@/lib/videoExport"
+import { exportVideoClips, exportVideoConvert, defaultConvertFormat, type VideoExportProgress } from "@/lib/videoExport"
 import {
   composeBackgroundRemoval,
   downloadModel,
@@ -277,6 +277,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               pendingIn: 0,
               pendingOut: Math.min(result.duration, Math.max(0.5, result.duration)),
             },
+            vconvert: {
+              ...s.vconvert,
+              format: defaultConvertFormat(result.formatLabel),
+            },
           }))
           setStep("edit")
           setZoom(100)
@@ -377,6 +381,30 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           )
         } catch (err) {
           const message = err instanceof Error ? err.message : "Video export failed."
+          showToast(message, 3600)
+        } finally {
+          setExporting(false)
+          setExportProgress(null)
+        }
+        return
+      }
+
+      if (toolId === "vconvert") {
+        if (!video || exporting) return
+        if (!getFfmpegStatus().loaded) {
+          showToast("Download the FFmpeg engine first.", 3200)
+          return
+        }
+        setExporting(true)
+        setExportProgress(null)
+        try {
+          const result = await exportVideoConvert(video, toolState.vconvert, {
+            onProgress: setExportProgress,
+          })
+          setStep("export")
+          showToast(`Downloaded · ${result.filename} · ${result.sizeLabel}`, 3600)
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Video conversion failed."
           showToast(message, 3600)
         } finally {
           setExporting(false)

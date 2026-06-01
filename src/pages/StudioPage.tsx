@@ -24,6 +24,9 @@ export function StudioPage() {
   const bgRemoveActive = tool === "bgremove"
   const watermarkActive = tool === "watermark"
   const vtrimActive = tool === "vtrim"
+  const vconvertActive = tool === "vconvert"
+
+  const needsFfmpeg = tool === "vtrim" || tool === "vconvert"
 
   if (!tool) return <Navigate to="/crop" replace />
 
@@ -57,6 +60,7 @@ export function StudioPage() {
             cropState={studio.toolState.crop}
             onCropRegionChange={studio.updateCropRegion}
             vtrimActive={vtrimActive}
+            vconvertActive={vconvertActive}
             vtrimState={studio.toolState.vtrim}
             onVtrimChange={(patch) =>
               studio.setToolState((s) => ({ ...s, vtrim: { ...s.vtrim, ...patch } }))
@@ -91,7 +95,8 @@ export function StudioPage() {
             !mediaLoaded ||
             (tool === "bgremove" && !studio.bgModel.downloaded) ||
             (tool === "watermark" && !studio.wmModel.downloaded) ||
-            (tool === "vtrim" && (!studio.ffmpegStatus.loaded || studio.toolState.vtrim.clips.length === 0))
+            (needsFfmpeg && !studio.ffmpegStatus.loaded) ||
+            (tool === "vtrim" && studio.toolState.vtrim.clips.length === 0)
           }
           exporting={studio.exporting}
           image={studio.image}

@@ -1,29 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import type { VTrimToolState } from "@/constants/tools"
+import { formatTime } from "@/lib/timelineGeometry"
 import { type LoadedVideo } from "@/lib/videoUpload"
 import { Timeline } from "./Timeline"
 
 interface VideoPreviewProps {
   video: LoadedVideo
-  vtrimState: VTrimToolState
-  onVtrimChange: (patch: Partial<VTrimToolState>) => void
-  onUpdateActiveClip: (start: number, end: number) => void
+  mode?: "trim" | "playback"
+  vtrimState?: VTrimToolState
+  onVtrimChange?: (patch: Partial<VTrimToolState>) => void
+  onUpdateActiveClip?: (start: number, end: number) => void
 }
 
-export function VideoPreview({ video, vtrimState, onVtrimChange, onUpdateActiveClip }: VideoPreviewProps) {
+export function VideoPreview({
+  video,
+  mode = "trim",
+  vtrimState,
+  onVtrimChange,
+  onUpdateActiveClip,
+}: VideoPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
+  const isTrim = mode === "trim" && vtrimState && onVtrimChange && onUpdateActiveClip
 
-  const seek = useCallback((time: number) => {
-    const el = videoRef.current
-    if (!el) return
-    const t = Math.max(0, Math.min(video.duration, time))
-    el.currentTime = t
-    setCurrentTime(t)
-  }, [video.duration])
+  const seek = useCallback(
+    (time: number) => {
+      const el = videoRef.current
+      if (!el) return
+      const t = Math.max(0, Math.min(video.duration, time))
+      el.currentTime = t
+      setCurrentTime(t)
+    },
+    [video.duration]
+  )
 
   useEffect(() => {
     const el = videoRef.current
@@ -47,6 +59,8 @@ export function VideoPreview({ video, vtrimState, onVtrimChange, onUpdateActiveC
   }, [video.objectUrl])
 
   useEffect(() => {
+    if (!isTrim || !onVtrimChange) return
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const el = videoRef.current
@@ -66,7 +80,23 @@ export function VideoPreview({ video, vtrimState, onVtrimChange, onUpdateActiveC
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [onVtrimChange])
+  }, [isTrim, onVtrimChange])
+
+  useEffect(() => {
+    if (isTrim) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.code !== "Space") return
+      const el = videoRef.current
+      if (!el) return
+      e.preventDefault()
+      if (el.paused) void el.play()
+      else el.pause()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [isTrim])
 
   const togglePlay = () => {
     const el = videoRef.current
@@ -99,36 +129,42 @@ export function VideoPreview({ video, vtrimState, onVtrimChange, onUpdateActiveC
         >
           <i className={`ti ${muted ? "ti-volume-off" : "ti-volume"}`} />
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onVtrimChange({ pendingIn: currentTime })}
-          title="Set in point (I)"
-        >
-          <i className="ti ti-bracket" />
-          <span>Set in</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onVtrimChange({ pendingOut: currentTime })}
-          title="Set out point (O)"
-        >
-          <i className="ti ti-brackets-contain" />
-          <span>Set out</span>
-        </Button>
+        {isTrim ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onVtrimChange!({ pendingIn: currentTime })}
+              title="Set in point (I)"
+            >
+              <i className="ti ti-bracket" />
+              <span>Set in</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onVtrimChange!({ pendingOut: currentTime })}
+              title="Set out point (O)"
+            >
+              <i className="ti ti-brackets-contain" />
+              <span>Set out</span>
+            </Button>
+          </>
+        ) : null}
       </div>
-      <Timeline
-        duration={video.duration}
-        currentTime={currentTime}
-        clips={vtrimState.clips}
-        activeClipId={vtrimState.activeClipId}
-        pendingIn={vtrimState.pendingIn}
-        pendingOut={vtrimState.pendingOut}
-        onSeek={seek}
-        onActiveClipChange={onUpdateActiveClip}
-        onTrackClick={seek}
-      />
+      {isTrim ? (
+        <Timeline
+          duration={video.duration}
+          currentTime={currentTime}
+          clips={vtrimState!.clips}
+          activeClipId={vtrimState!.activeClipId}
+          pendingIn={vtrimState!.pendingIn}
+          pendingOut={vtrimState!.pendingOut}
+          onSeek={seek}
+          onActiveClipChange={onUpdateActiveClip!}
+          onTrackClick={seek}
+        />
+      ) : null}
       <div className="meta-row">
         <span>
           {video.width} × {video.height}
@@ -136,7 +172,15 @@ export function VideoPreview({ video, vtrimState, onVtrimChange, onUpdateActiveC
         <span className="sep" />
         <span>{video.formatLabel}</span>
         <span className="sep" />
-        <span>{vtrimState.clips.length} clip{vtrimState.clips.length === 1 ? "" : "s"}</span>
+        <span>{formatTime(video.duration)}</span>
+        {isTrim ? (
+          <>
+            <span className="sep" />
+            <span>
+              {vtrimState!.clips.length} clip{vtrimState!.clips.length === 1 ? "" : "s"}
+            </span>
+          </>
+        ) : null}
       </div>
     </div>
   )

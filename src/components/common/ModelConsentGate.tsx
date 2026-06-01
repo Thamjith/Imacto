@@ -6,6 +6,7 @@ export interface ModelConsentGateProps {
   description: string
   repoUrl: string
   modelSizeLabel: string
+  downloadButtonLabel?: string
   busy: boolean
   progress: number
   progressLabel: string
@@ -19,6 +20,7 @@ export function ModelConsentGate({
   description,
   repoUrl,
   modelSizeLabel,
+  downloadButtonLabel = "Download model",
   busy,
   progress,
   progressLabel,
@@ -70,8 +72,14 @@ export function ModelConsentGate({
           </div>
         </div>
       ) : (
-        <Button className="btn-primary w-full" onClick={onDownload}>
-          <i className="ti ti-download" /> Download model ({modelSizeLabel})
+        <Button
+          className="btn-primary consent-download-btn h-auto min-h-[34px] w-full whitespace-normal px-3.5 py-2.5"
+          onClick={onDownload}
+        >
+          <i className="ti ti-download" />
+          <span>
+            {downloadButtonLabel} ({modelSizeLabel})
+          </span>
         </Button>
       )}
 

@@ -954,6 +954,23 @@ select.select:focus { outline: none; border-color: var(--color-border-primary); 
 .btn-primary i { font-size: 15px; }
 .btn-primary:hover { background: #fff; }
 
+.consent-download-btn {
+  height: auto;
+  min-height: 34px;
+  padding: 10px 14px;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.consent-download-btn i {
+  flex-shrink: 0;
+}
+
+.consent-download-btn span {
+  min-width: 0;
+}
+
 .btn-secondary {
   width: 100%;
   height: 30px;

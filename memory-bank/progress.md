@@ -12,23 +12,22 @@ _Last updated: 2026-05-31 (Video trim & clip — multi-clip export)_
   video media are mutually exclusive.
 - **Crop & resize, Compress, Convert, Rotate & flip, Background remove** — all working (see
   prior entries).
-- **Video trim & clip (`vtrim`):** upload MP4/WebM/MOV, interactive timeline with playhead +
-  multi-clip regions, in/out selection (I/O keys), FFmpeg.wasm consent gate, fast (stream-copy)
-  or accurate (re-encode) export, batch download of multiple clips.
-- **Sidebar** with image tools + video tools (`vtrim` enabled; convert/compress coming soon).
+- **Video trim & clip (`vtrim`):** multi-clip timeline + batch export.
+- **Video convert format (`vconvert`):** MP4/WebM/MOV re-encode with quality presets → `-converted` download.
+- **Shared FFmpeg gate:** `FfmpegEngineGate` used by both video tools.
 - **Unit tests** for pure libs (`cropGeometry`, `estimate`, `timelineGeometry`) via Vitest.
 
 ## What's left to build
 
 - **Watermark** rendering — stubbed.
-- **Video convert / compress** (`vconvert`, `vcompress`) — sidebar placeholders.
+- **Video compress** (`vcompress`) — sidebar placeholder.
 - Optional **ZIP batch download** for multi-clip export.
 - **Apply/commit** action to replace in-state media after an edit (undo stack later).
 - Persistence/projects/history and auth — not started (may be out of scope).
 
 ## Current status
 
-Six image tools and one video tool (`vtrim`) are production-real and export locally.
+Six image tools and two video tools (`vtrim`, `vconvert`) are production-real and export locally.
 Watermark and remaining video tools are stubs. FFmpeg.wasm used for video processing
 (pragmatic client-side exception, similar to background-removal ONNX WASM).
 

@@ -1,13 +1,11 @@
-import { useCallback, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ChipGroup, type ChipOption } from "@/components/common/ChipGroup"
-import { ModelConsentGate } from "@/components/common/ModelConsentGate"
+import { FfmpegEngineGate } from "@/components/common/FfmpegEngineGate"
 import { PanelSection } from "@/components/common/PanelSection"
 import { createClipFromPending } from "@/lib/videoClips"
 import { useStudio } from "@/context/StudioContext"
 import { clipDuration, formatTime } from "@/lib/timelineGeometry"
 import { estimateClipExportKB } from "@/lib/videoExport"
-import { FFMPEG_REPO_URL, FFMPEG_SIZE_LABEL } from "@/lib/ffmpegClient"
 import { cn } from "@/lib/utils"
 import type { VTrimToolState } from "@/constants/tools"
 import type { LoadedVideo } from "@/lib/videoUpload"
@@ -30,31 +28,11 @@ interface VTrimPanelProps {
 }
 
 export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
-  const { ffmpegStatus, downloadFfmpeg, forgetFfmpeg, exportProgress } = useStudio()
-  const [busy, setBusy] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [progressLabel, setProgressLabel] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  const { exportProgress } = useStudio()
 
-  const activeProgressLabel = exportProgress
+  const progressLabel = exportProgress
     ? `Clip ${exportProgress.clipIndex} of ${exportProgress.clipCount} · ${Math.round(exportProgress.ffmpeg.ratio * 100)}%`
-    : progressLabel
-
-  const handleDownload = useCallback(async () => {
-    setBusy(true)
-    setError(null)
-    setProgress(0)
-    try {
-      await downloadFfmpeg((p) => {
-        setProgress(p.ratio)
-        setProgressLabel(p.label)
-      })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load FFmpeg.")
-    } finally {
-      setBusy(false)
-    }
-  }, [downloadFfmpeg])
+    : undefined
 
   const canAddClip =
     video &&
@@ -84,36 +62,11 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
       )
     : 0
 
-  if (!ffmpegStatus.consented || !ffmpegStatus.loaded) {
-    return (
-      <ModelConsentGate
-        title="Download FFmpeg engine"
-        description="Video trimming runs locally in your browser using FFmpeg compiled to WebAssembly. The engine is downloaded once and cached for future sessions."
-        repoUrl={FFMPEG_REPO_URL}
-        modelSizeLabel={FFMPEG_SIZE_LABEL}
-        busy={busy || ffmpegStatus.loading}
-        progress={progress}
-        progressLabel={activeProgressLabel || "Loading FFmpeg…"}
-        error={error}
-        onDownload={handleDownload}
-      />
-    )
-  }
-
   return (
-    <div className="vtrim-panel">
-      <div className="rp-section vtrim-panel-intro">
-        <div className="vtrim-ffmpeg-card">
-          <div className="flex items-center gap-1.5 text-[var(--color-text-primary)]">
-            <i className="ti ti-circle-check text-[var(--color-success)]" />
-            <span>FFmpeg ready · cached locally</span>
-          </div>
-          <button type="button" onClick={forgetFfmpeg} className="vtrim-forget-link">
-            Forget engine (re-ask consent)
-          </button>
-        </div>
-      </div>
-
+    <FfmpegEngineGate
+      description="Video trimming runs locally in your browser using FFmpeg compiled to WebAssembly. The engine is downloaded once and cached for future sessions."
+      progressLabel={progressLabel}
+    >
       <PanelSection label="Clips">
         <div className="vtrim-clip-list">
           {state.clips.length === 0 ? (
@@ -185,10 +138,7 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
                 key={opt.value}
                 type="button"
                 onClick={() => set({ format: opt.value as VTrimToolState["format"] })}
-                className={cn(
-                  "chip",
-                  state.format === opt.value && "chip-active"
-                )}
+                className={cn("chip", state.format === opt.value && "chip-active")}
               >
                 {opt.label}
               </button>
@@ -214,6 +164,6 @@ export function VTrimPanel({ state, set, video }: VTrimPanelProps) {
           </div>
         </div>
       ) : null}
-    </div>
+    </FfmpegEngineGate>
   )
 }
