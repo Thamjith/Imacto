@@ -29,7 +29,6 @@ interface CanvasProps {
   cropState: CropToolState
   onCropRegionChange: (region: Box) => void
   vtrimActive?: boolean
-  vconvertActive?: boolean
   vtrimState?: VTrimToolState
   onVtrimChange?: (patch: Partial<VTrimToolState>) => void
   onUpdateActiveVtrimClip?: (start: number, end: number) => void
@@ -64,7 +63,6 @@ export function Canvas({
   cropState,
   onCropRegionChange,
   vtrimActive = false,
-  vconvertActive = false,
   vtrimState,
   onVtrimChange,
   onUpdateActiveVtrimClip,
@@ -97,16 +95,17 @@ export function Canvas({
     )
   }
 
-  if (isVideoTool && video && vtrimActive && vtrimState && onVtrimChange && onUpdateActiveVtrimClip) {
+  if (isVideoTool && video) {
+    const trimMode = vtrimActive && vtrimState && onVtrimChange && onUpdateActiveVtrimClip
     return (
       <div className="canvas">
         <div className="canvas-scroll">
           <VideoPreview
             video={video}
-            mode="trim"
-            vtrimState={vtrimState}
-            onVtrimChange={onVtrimChange}
-            onUpdateActiveClip={onUpdateActiveVtrimClip}
+            mode={trimMode ? "trim" : "playback"}
+            vtrimState={trimMode ? vtrimState : undefined}
+            onVtrimChange={trimMode ? onVtrimChange : undefined}
+            onUpdateActiveClip={trimMode ? onUpdateActiveVtrimClip : undefined}
           />
         </div>
         <div className="canvas-tools">
@@ -118,24 +117,6 @@ export function Canvas({
       </div>
     )
   }
-
-  if (isVideoTool && video && vconvertActive) {
-    return (
-      <div className="canvas">
-        <div className="canvas-scroll">
-          <VideoPreview video={video} mode="playback" />
-        </div>
-        <div className="canvas-tools">
-          <Button variant="outline" size="sm" onClick={undo}>
-            <i className="ti ti-arrow-back-up" />
-            <span>Clear</span>
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (isVideoTool && video) return null
 
   if (!image) return null
 

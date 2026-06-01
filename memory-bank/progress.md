@@ -1,6 +1,6 @@
 # Progress — Imacto Studio
 
-_Last updated: 2026-05-31 (Video trim & clip — multi-clip export)_
+_Last updated: 2026-06-01 (Video compress enabled)_
 
 ## What works
 
@@ -14,21 +14,21 @@ _Last updated: 2026-05-31 (Video trim & clip — multi-clip export)_
   prior entries).
 - **Video trim & clip (`vtrim`):** multi-clip timeline + batch export.
 - **Video convert format (`vconvert`):** MP4/WebM/MOV re-encode with quality presets → `-converted` download.
-- **Shared FFmpeg gate:** `FfmpegEngineGate` used by both video tools.
+- **Video compress (`vcompress`):** keep or override format; High/Balanced/Smallest presets → `-compressed` download (Smallest downscales to 1280px max width).
+- **Shared FFmpeg gate:** `FfmpegEngineGate` used by all video tools.
 - **Unit tests** for pure libs (`cropGeometry`, `estimate`, `timelineGeometry`) via Vitest.
 
 ## What's left to build
 
 - **Watermark** rendering — stubbed.
-- **Video compress** (`vcompress`) — sidebar placeholder.
 - Optional **ZIP batch download** for multi-clip export.
 - **Apply/commit** action to replace in-state media after an edit (undo stack later).
 - Persistence/projects/history and auth — not started (may be out of scope).
 
 ## Current status
 
-Six image tools and two video tools (`vtrim`, `vconvert`) are production-real and export locally.
-Watermark and remaining video tools are stubs. FFmpeg.wasm used for video processing
+Six image tools and three video tools (`vtrim`, `vconvert`, `vcompress`) are production-real and export locally.
+Watermark is the remaining stub. FFmpeg.wasm used for video processing
 (pragmatic client-side exception, similar to background-removal ONNX WASM).
 
 ## Known issues / limitations

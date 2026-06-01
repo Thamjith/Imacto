@@ -1,4 +1,4 @@
-import type { VConvertToolState, VTrimToolState } from "@/constants/tools"
+import type { VCompressToolState, VConvertToolState, VTrimToolState } from "@/constants/tools"
 import { formatFfmpegTime, getFfmpeg, type FfmpegProgress } from "@/lib/ffmpegClient"
 import { triggerDownload } from "@/lib/imageExport"
 import { formatFileSize } from "@/lib/imageUpload"
@@ -24,6 +24,8 @@ export interface VideoConvertResult {
 
 export type VideoOutputFormat = VConvertToolState["format"]
 export type VideoConvertPreset = VConvertToolState["preset"]
+export type VideoCompressPreset = VCompressToolState["preset"]
+export type VideoCompressFormat = VCompressToolState["format"]
 
 function inputNameForVideo(video: LoadedVideo): string {
   const ext = video.name.split(".").pop()?.toLowerCase() || "mp4"
@@ -99,6 +101,66 @@ function buildClipFilename(originalName: string, ext: string, index: number): st
 function buildConvertFilename(originalName: string, ext: string): string {
   const base = originalName.replace(/\.[^.]+$/, "") || "imacto-export"
   return `${base}-converted.${ext}`
+}
+
+function buildCompressFilename(originalName: string, ext: string): string {
+  const base = originalName.replace(/\.[^.]+$/, "") || "imacto-export"
+  return `${base}-compressed.${ext}`
+}
+
+export function resolveCompressOutputExt(
+  video: LoadedVideo,
+  format: VideoCompressFormat
+): string {
+  if (format === "mp4") return "mp4"
+  if (format === "webm") return "webm"
+  if (format === "mov") return "mov"
+  const ext = video.name.split(".").pop()?.toLowerCase()
+  if (ext === "mp4" || ext === "webm" || ext === "mov") return ext
+  return "mp4"
+}
+
+export function compressCodecArgs(ext: string, preset: VideoCompressPreset): string[] {
+  const isWebm = ext === "webm"
+  const x264Crf = preset === "high" ? "22" : preset === "balanced" ? "28" : "34"
+  const vp9Crf = preset === "high" ? "28" : preset === "balanced" ? "34" : "40"
+  const x264Preset = preset === "smallest" ? "slow" : "medium"
+
+  const scaleFilter =
+    preset === "smallest" ? ["-vf", "scale='min(1280,iw)':-2"] : []
+
+  if (isWebm) {
+    return [
+      ...scaleFilter,
+      "-c:v",
+      "libvpx-vp9",
+      "-crf",
+      vp9Crf,
+      "-b:v",
+      "0",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "128k",
+    ]
+  }
+
+  const movflags = ext === "mov" || ext === "mp4" ? ["-movflags", "+faststart"] : []
+
+  return [
+    ...scaleFilter,
+    "-c:v",
+    "libx264",
+    "-preset",
+    x264Preset,
+    "-crf",
+    x264Crf,
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    ...movflags,
+  ]
 }
 
 function delay(ms: number): Promise<void> {
@@ -234,6 +296,56 @@ export function estimateVideoConvertKB(videoSize: number, preset: VideoConvertPr
   if (preset === "high") return Math.round(base * 1.1)
   if (preset === "fast") return Math.round(base * 0.65)
   return Math.round(base * 0.85)
+}
+
+export function estimateVideoCompressKB(videoSize: number, preset: VideoCompressPreset): number {
+  const base = videoSize / 1024
+  if (preset === "high") return Math.round(base * 0.75)
+  if (preset === "smallest") return Math.round(base * 0.38)
+  return Math.round(base * 0.55)
+}
+
+export async function exportVideoCompress(
+  video: LoadedVideo,
+  state: VCompressToolState,
+  options?: {
+    onProgress?: (p: VideoExportProgress) => void
+  }
+): Promise<VideoConvertResult> {
+  const ffmpeg = getFfmpeg()
+  const ext = resolveCompressOutputExt(video, state.format)
+  const inputName = inputNameForVideo(video)
+  const outputName = `output.${ext}`
+  const { fetchFile } = await import("@ffmpeg/util")
+
+  await ffmpeg.writeFile(inputName, await fetchFile(video.file))
+
+  options?.onProgress?.({
+    clipIndex: 1,
+    clipCount: 1,
+    ffmpeg: { phase: "process", ratio: 0, label: "Compressing" },
+  })
+
+  try {
+    await ffmpeg.exec(["-i", inputName, ...compressCodecArgs(ext, state.preset), outputName])
+
+    const data = await ffmpeg.readFile(outputName)
+    const blob = blobFromFfmpegData(
+      data instanceof Uint8Array ? data : String(data),
+      ext
+    )
+    const filename = buildCompressFilename(video.name, ext)
+    triggerDownload(blob, filename)
+
+    return {
+      filename,
+      size: blob.size,
+      sizeLabel: formatFileSize(blob.size),
+    }
+  } finally {
+    await ffmpeg.deleteFile(inputName).catch(() => {})
+    await ffmpeg.deleteFile(outputName).catch(() => {})
+  }
 }
 
 export function defaultConvertFormat(sourceLabel: string): VideoOutputFormat {

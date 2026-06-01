@@ -1,17 +1,13 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
 import { Badge } from "@/components/ui/badge"
-import { VIDEO_ACCEPT } from "@/lib/videoUpload"
+import { isVideoFile, VIDEO_ACCEPT } from "@/lib/videoUpload"
 import { cn } from "@/lib/utils"
 
 const FORMATS = ["MP4", "WEBM", "MOV"]
 
 function pickVideoFile(fileList: FileList | null): File | null {
   if (!fileList?.length) return null
-  return (
-    Array.from(fileList).find(
-      (f) => f.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(f.name)
-    ) ?? null
-  )
+  return Array.from(fileList).find((f) => isVideoFile(f)) ?? null
 }
 
 interface VideoDropZoneProps {
@@ -19,13 +15,19 @@ interface VideoDropZoneProps {
   error?: string | null
 }
 
+const INVALID_VIDEO_MSG = "Unsupported format. Use MP4, WebM, or MOV."
+
 export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
   const [dragover, setDragover] = useState(false)
+  const [localError, setLocalError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const displayError = error ?? localError
 
   const handleFiles = (fileList: FileList | null) => {
+    setLocalError(null)
     const file = pickVideoFile(fileList)
     if (file) onFile(file)
+    else if (fileList?.length) setLocalError(INVALID_VIDEO_MSG)
   }
 
   return (
@@ -41,7 +43,7 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
         }}
       />
       <div
-        className={cn("drop-card", dragover && "dragover", error && "drop-card-error")}
+        className={cn("drop-card", dragover && "dragover", displayError && "drop-card-error")}
         onDragOver={(e: DragEvent<HTMLDivElement>) => {
           e.preventDefault()
           setDragover(true)
@@ -75,7 +77,7 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
           ))}
         </div>
       </div>
-      {error ? <p className="drop-error">{error}</p> : null}
+      {displayError ? <p className="drop-error">{displayError}</p> : null}
     </div>
   )
 }

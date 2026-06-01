@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react"
-import { DEFAULT_TOOL_STATE, type ToolId, type ToolState } from "@/constants/tools"
+import { DEFAULT_TOOL_STATE, isVideoToolId, type ToolId, type ToolState } from "@/constants/tools"
 import { exportCompress, exportConvert, exportCropResize, exportRotateFlip } from "@/lib/imageExport"
 import {
   forgetFfmpeg,
@@ -19,7 +19,13 @@ import {
   type FfmpegProgress,
   type FfmpegStatus,
 } from "@/lib/ffmpegClient"
-import { exportVideoClips, exportVideoConvert, defaultConvertFormat, type VideoExportProgress } from "@/lib/videoExport"
+import {
+  exportVideoClips,
+  exportVideoCompress,
+  exportVideoConvert,
+  defaultConvertFormat,
+  type VideoExportProgress,
+} from "@/lib/videoExport"
 import {
   composeBackgroundRemoval,
   downloadModel,
@@ -77,7 +83,7 @@ export interface StudioContextValue {
   uploadError: string | null
   toolState: ToolState
   setToolState: Dispatch<SetStateAction<ToolState>>
-  uploadFile: (file: File) => Promise<void>
+  uploadFile: (file: File, toolId?: ToolId) => Promise<void>
   handleUnload: () => void
   handleExport: (toolId: ToolId) => Promise<void>
   updateCropRegion: (region: Box) => void
@@ -257,10 +263,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const uploadFile = useCallback(
-    async (file: File) => {
+    async (file: File, toolId?: ToolId) => {
       setUploadError(null)
       try {
-        if (isVideoFile(file)) {
+        const onVideoTool = toolId !== undefined && isVideoToolId(toolId)
+        if (onVideoTool) {
+          if (!isVideoFile(file)) {
+            throw new Error("Unsupported format. Use MP4, WebM, or MOV.")
+          }
           const result = await loadVideoFromFile(file)
           setVideo((prev) => {
             if (prev?.objectUrl) revokeVideoUrl(prev.objectUrl)
@@ -275,7 +285,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             vtrim: {
               ...DEFAULT_TOOL_STATE.vtrim,
               pendingIn: 0,
-              pendingOut: Math.min(result.duration, Math.max(0.5, result.duration)),
+              pendingOut: result.duration > 0 ? result.duration : 1,
             },
             vconvert: {
               ...s.vconvert,
@@ -285,6 +295,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setStep("edit")
           setZoom(100)
           return
+        }
+
+        if (isVideoFile(file)) {
+          throw new Error("Open Trim & clip, Convert format, or Compress video to edit videos.")
         }
 
         const result = await loadImageFromFile(file)
@@ -405,6 +419,30 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           showToast(`Downloaded · ${result.filename} · ${result.sizeLabel}`, 3600)
         } catch (err) {
           const message = err instanceof Error ? err.message : "Video conversion failed."
+          showToast(message, 3600)
+        } finally {
+          setExporting(false)
+          setExportProgress(null)
+        }
+        return
+      }
+
+      if (toolId === "vcompress") {
+        if (!video || exporting) return
+        if (!getFfmpegStatus().loaded) {
+          showToast("Download the FFmpeg engine first.", 3200)
+          return
+        }
+        setExporting(true)
+        setExportProgress(null)
+        try {
+          const result = await exportVideoCompress(video, toolState.vcompress, {
+            onProgress: setExportProgress,
+          })
+          setStep("export")
+          showToast(`Downloaded · ${result.filename} · ${result.sizeLabel}`, 3600)
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Video compression failed."
           showToast(message, 3600)
         } finally {
           setExporting(false)

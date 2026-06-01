@@ -24,9 +24,8 @@ export function StudioPage() {
   const bgRemoveActive = tool === "bgremove"
   const watermarkActive = tool === "watermark"
   const vtrimActive = tool === "vtrim"
-  const vconvertActive = tool === "vconvert"
 
-  const needsFfmpeg = tool === "vtrim" || tool === "vconvert"
+  const needsFfmpeg = tool === "vtrim" || tool === "vconvert" || tool === "vcompress"
 
   if (!tool) return <Navigate to="/crop" replace />
 
@@ -48,7 +47,7 @@ export function StudioPage() {
             loaded={mediaLoaded}
             image={studio.image}
             video={studio.video}
-            onFile={studio.uploadFile}
+            onFile={(file) => studio.uploadFile(file, tool)}
             uploadError={studio.uploadError}
             zoom={studio.zoom}
             setZoom={studio.setZoom}
@@ -60,7 +59,6 @@ export function StudioPage() {
             cropState={studio.toolState.crop}
             onCropRegionChange={studio.updateCropRegion}
             vtrimActive={vtrimActive}
-            vconvertActive={vconvertActive}
             vtrimState={studio.toolState.vtrim}
             onVtrimChange={(patch) =>
               studio.setToolState((s) => ({ ...s, vtrim: { ...s.vtrim, ...patch } }))

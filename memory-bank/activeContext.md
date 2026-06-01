@@ -1,10 +1,10 @@
 # Active Context — Imacto Studio
 
-_Last updated: 2026-05-31 (Video convert format enabled)_
+_Last updated: 2026-06-01 (Video compress enabled)_
 
 ## Current work focus
 
-**Video convert format** (`/vconvert`) is now enabled alongside **Trim & clip** (`/vtrim`). Both use FFmpeg.wasm client-side.
+**Video compress** (`/vcompress`) is now enabled alongside **Trim & clip** (`/vtrim`) and **Convert format** (`/vconvert`). All three use FFmpeg.wasm client-side.
 
 ## Recent changes
 
@@ -19,8 +19,15 @@ _Last updated: 2026-05-31 (Video convert format enabled)_
 
 - **Real & working (image):** Crop & resize, Compress, Convert format, Rotate & flip,
   Background remove.
-- **Real & working (video):** Trim & clip (`vtrim`), Convert format (`vconvert`).
-- **Stubbed:** Watermark (image); Compress video (`vcompress`, sidebar disabled).
+- **Real & working (video):** Trim & clip (`vtrim`), Convert format (`vconvert`), Compress video (`vcompress`).
+- **Stubbed:** Watermark (image).
+
+### Video compress (`vcompress`, enabled 2026-06-01)
+- **Engine:** shared FFmpeg.wasm consent gate (`FfmpegEngineGate`).
+- **Format:** default keep source container; optional override to MP4/WebM/MOV.
+- **Presets:** High quality, Balanced, Smallest (compression-focused CRF; Smallest also downscales to 1280px max width).
+- **Export:** full video re-encode → `*-compressed.{ext}` download.
+- **UI:** playback-only video preview; format + compression panel with size estimate.
 
 ### Video convert (`vconvert`, enabled 2026-05-31)
 - **Engine:** shared FFmpeg.wasm consent gate (`FfmpegEngineGate`).
@@ -41,8 +48,7 @@ _Last updated: 2026-05-31 (Video convert format enabled)_
 
 ## Next steps (suggested)
 
-1. **Video compress** (`vcompress`).
-2. **Watermark** rendering (image).
+1. **Watermark** rendering (image).
 3. Optional ZIP download for multi-clip batch.
 4. Frame-rate metadata for snap-to-frame on timeline.
 

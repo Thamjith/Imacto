@@ -81,6 +81,11 @@ export interface VConvertToolState {
   preset: "high" | "balanced" | "fast"
 }
 
+export interface VCompressToolState {
+  format: "keep" | "mp4" | "webm" | "mov"
+  preset: "high" | "balanced" | "smallest"
+}
+
 export interface ToolState {
   crop: CropToolState
   compress: CompressToolState
@@ -90,14 +95,15 @@ export interface ToolState {
   watermark: WatermarkToolState
   vtrim: VTrimToolState
   vconvert: VConvertToolState
+  vcompress: VCompressToolState
 }
 
 export type ToolId = keyof ToolState
 
 export type VideoSidebarId = "vtrim" | "vconvert" | "vcompress"
 
-export function isVideoToolId(id: string): id is "vtrim" | "vconvert" {
-  return id === "vtrim" || id === "vconvert"
+export function isVideoToolId(id: string): id is "vtrim" | "vconvert" | "vcompress" {
+  return id === "vtrim" || id === "vconvert" || id === "vcompress"
 }
 
 export const IMAGE_TOOLS: ToolDef[] = [
@@ -121,9 +127,9 @@ export const IMAGE_TOOL_IDS = IMAGE_TOOLS.map((t) => t.id) as ToolId[]
 
 export const ENABLED_IMAGE_TOOL_IDS = IMAGE_TOOLS.filter((t) => !t.soon).map((t) => t.id) as ToolId[]
 
-export const ENABLED_VIDEO_TOOL_IDS: VideoSidebarId[] = ["vtrim", "vconvert"]
+export const ENABLED_VIDEO_TOOL_IDS: VideoSidebarId[] = ["vtrim", "vconvert", "vcompress"]
 
-export const ENABLED_TOOL_IDS: ToolId[] = [...ENABLED_IMAGE_TOOL_IDS, "vtrim", "vconvert"]
+export const ENABLED_TOOL_IDS: ToolId[] = [...ENABLED_IMAGE_TOOL_IDS, "vtrim", "vconvert", "vcompress"]
 
 export const TOOL_META: Record<string, ToolMetaEntry> = {
   crop: { icon: "ti-crop", title: "Crop & resize", sub: "drag handles or set manually" },
@@ -134,6 +140,11 @@ export const TOOL_META: Record<string, ToolMetaEntry> = {
   watermark: { icon: "ti-eraser-off", title: "Watermark remove", sub: "paint and inpaint away marks" },
   vtrim: { icon: "ti-scissors", title: "Trim & clip", sub: "cut multiple segments from your video" },
   vconvert: { icon: "ti-transform", title: "Convert format", sub: "change video container and codec" },
+  vcompress: {
+    icon: "ti-arrows-minimize",
+    title: "Compress video",
+    sub: "reduce file size while keeping quality usable",
+  },
 }
 
 export const DEFAULT_TOOL_STATE: ToolState = {
@@ -161,6 +172,10 @@ export const DEFAULT_TOOL_STATE: ToolState = {
   },
   vconvert: {
     format: "mp4",
+    preset: "balanced",
+  },
+  vcompress: {
+    format: "keep",
     preset: "balanced",
   },
 }

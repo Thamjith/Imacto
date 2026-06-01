@@ -6,8 +6,10 @@ const ACCEPTED_MIME = new Set<string>(["video/mp4", "video/webm", "video/quickti
 
 const EXT_TO_MIME: Record<string, string> = {
   mp4: "video/mp4",
+  m4v: "video/mp4",
   webm: "video/webm",
   mov: "video/quicktime",
+  qt: "video/quicktime",
 }
 
 export const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -41,7 +43,12 @@ export function formatLabelFromVideoFile(file: File): string {
 }
 
 function mimeFromFile(file: File): string | null {
-  if (file.type && ACCEPTED_MIME.has(file.type)) return file.type
+  const type = file.type?.toLowerCase()
+  if (type) {
+    if (ACCEPTED_MIME.has(type)) return type
+    if (type.startsWith("video/")) return type
+    if (type === "application/mp4") return "video/mp4"
+  }
   const ext = file.name.split(".").pop()?.toLowerCase()
   return ext ? (EXT_TO_MIME[ext] ?? null) : null
 }
@@ -67,14 +74,31 @@ export function loadVideoFromFile(file: File): Promise<LoadedVideo> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video")
     video.preload = "metadata"
+    let settled = false
 
-    video.onloadedmetadata = () => {
-      const duration = Number.isFinite(video.duration) ? video.duration : 0
-      if (duration <= 0) {
-        URL.revokeObjectURL(objectUrl)
-        reject(new Error("Could not read video duration. The file may be corrupted."))
-        return
-      }
+    const timeout = window.setTimeout(() => {
+      if (settled) return
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) succeed()
+      else fail("Could not read video metadata. The file may be corrupted or unsupported.")
+    }, 8000)
+
+    const fail = (message: string) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timeout)
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error(message))
+    }
+
+    const succeed = () => {
+      if (settled) return
+      if (video.videoWidth <= 0 || video.videoHeight <= 0) return
+
+      settled = true
+      window.clearTimeout(timeout)
+      const duration =
+        Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0
+
       resolve({
         file,
         objectUrl,
@@ -89,10 +113,10 @@ export function loadVideoFromFile(file: File): Promise<LoadedVideo> {
       })
     }
 
-    video.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error("Could not read video. The file may be corrupted."))
-    }
+    video.onloadedmetadata = succeed
+    video.ondurationchange = succeed
+    video.onloadeddata = succeed
+    video.onerror = () => fail("Could not read video. The file may be corrupted.")
 
     video.src = objectUrl
   })
