@@ -1,18 +1,22 @@
 import { useEffect } from "react"
 import { Navigate, useNavigate, useParams } from "react-router-dom"
 import { Canvas } from "@/components/canvas/Canvas"
-import { RightPanel } from "@/components/panels/RightPanel"
+import { ControlPanelDrawer } from "@/components/panels/ControlPanelDrawer"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { StageBar } from "@/components/layout/StageBar"
 import { TopBar } from "@/components/layout/TopBar"
 import { ENABLED_TOOL_IDS, isVideoToolId, type ToolId } from "@/constants/tools"
 import { useStudio } from "@/context/StudioContext"
+import { useControlPanelOpen } from "@/hooks/useControlPanelOpen"
+import { useIsDesktop } from "@/hooks/useMediaQuery"
 import "@/App.css"
 
 export function StudioPage() {
   const { toolId } = useParams()
   const navigate = useNavigate()
   const studio = useStudio()
+  const isDesktop = useIsDesktop()
+  const [panelOpen, setPanelOpen] = useControlPanelOpen()
 
   const tool: ToolId | null = toolId && ENABLED_TOOL_IDS.includes(toolId as ToolId) ? (toolId as ToolId) : null
   const isVideoTool = tool ? isVideoToolId(tool) : false
@@ -40,11 +44,16 @@ export function StudioPage() {
       <a href="#studio-main" className="skip-link">
         Skip to editor
       </a>
-      <TopBar />
-      <div className="main">
+      <TopBar
+        activeTool={tool}
+        filename={filename ?? null}
+        size={sizeLabel ?? null}
+        showSystemMonitor={isDesktop}
+      />
+      <div className="workspace">
         <Sidebar active={tool} onSelect={(id) => navigate(`/${id}`)} />
         <main id="studio-main" className="center">
-          <StageBar step={studio.step} filename={filename ?? null} size={sizeLabel ?? null} />
+          <StageBar step={studio.step} />
           <Canvas
             isVideoTool={isVideoTool}
             loaded={mediaLoaded}
@@ -87,7 +96,10 @@ export function StudioPage() {
             </div>
           ) : null}
         </main>
-        <RightPanel
+        <ControlPanelDrawer
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+          isDesktop={isDesktop}
           tool={tool}
           toolState={studio.toolState}
           setToolState={studio.setToolState}

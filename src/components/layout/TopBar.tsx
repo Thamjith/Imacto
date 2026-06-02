@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
+import { Badge } from "@/components/ui/badge"
+import { MobileNav } from "./MobileNav"
 
 function formatMb(bytes: number): number {
   return Math.round(bytes / 1048576)
@@ -20,7 +22,6 @@ function probeGpu(): GpuInfo | null {
     const raw: string | null = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null
     gl.getExtension("WEBGL_lose_context")?.loseContext()
     if (!raw) return null
-    // "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, ...)" -> "Apple M1"
     const angle = raw.match(/ANGLE \(([^)]*)\)/)
     const inner = angle ? angle[1] : raw
     const model = inner
@@ -55,16 +56,6 @@ interface HeapInfo {
   limit: number
 }
 
-/**
- * Top-right system monitor. Shows only values browsers actually expose — there is
- * no Web API for true CPU%/GPU% usage. Each pill renders only when its API is
- * available, so non-Chromium browsers degrade to fewer (or no) pills.
- *
- * - JS heap (Chromium `performance.memory`): the JavaScript heap only — it does
- *   NOT include GPU/canvas memory, so treat it as a rough indicator.
- * - Device RAM (`navigator.deviceMemory`): approximate, coarse, capped at 8 GB.
- * - GPU: renderer name via WebGL debug info (no utilization is available).
- */
 function SystemMonitor() {
   const [heap, setHeap] = useState<HeapInfo | null>(null)
 
@@ -111,21 +102,43 @@ function SystemMonitor() {
   )
 }
 
-export function TopBar() {
+interface TopBarProps {
+  activeTool?: string
+  filename?: string | null
+  size?: string | null
+  showSystemMonitor?: boolean
+}
+
+export function TopBar({ activeTool, filename, size, showSystemMonitor = false }: TopBarProps) {
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="mark" aria-hidden="true">
-          <i className="ti ti-photo-edit" />
-        </span>
-        <h1 className="name">
-          <em>ima</em>
-          <em>cto</em>
-        </h1>
-        <span className="sub">studio</span>
+      <div className="topbar-left">
+        {activeTool ? <MobileNav active={activeTool} /> : null}
+        <div className="brand">
+          <span className="mark" aria-hidden="true">
+            <i className="ti ti-photo-edit" />
+          </span>
+          <h1 className="name">
+            <em>ima</em>
+            <em>cto</em>
+          </h1>
+          <span className="sub">studio</span>
+        </div>
       </div>
       <div className="topbar-right">
-        <SystemMonitor />
+        {showSystemMonitor ? <SystemMonitor /> : null}
+        <div className="topbar-file-meta">
+          {filename ? (
+            <>
+              <span className="filename topbar-filename">{filename}</span>
+              <Badge variant="secondary" className="size-pill font-mono text-[11px] font-normal">
+                {size}
+              </Badge>
+            </>
+          ) : (
+            <span className="topbar-no-file">no file</span>
+          )}
+        </div>
       </div>
     </header>
   )

@@ -1,5 +1,3 @@
-import { Badge } from "@/components/ui/badge"
-
 const STEPS = [
   { id: "upload", label: "Upload" },
   { id: "edit", label: "Edit" },
@@ -17,13 +15,11 @@ function stepState(step: string, current: string): "done" | "active" | "pending"
 
 interface StageBarProps {
   step: string
-  filename: string | null
-  size: string | null
 }
 
-export function StageBar({ step, filename, size }: StageBarProps) {
+export function StageBar({ step }: StageBarProps) {
   return (
-    <div className="stagebar">
+    <div className="stagebar stagebar--steps-only">
       <ol className="steps" aria-label="Workflow">
         {STEPS.map((s, i) => {
           const state = stepState(s.id, step)
@@ -40,7 +36,7 @@ export function StageBar({ step, filename, size }: StageBarProps) {
                     i + 1
                   )}
                 </span>
-                <span>{s.label}</span>
+                <span className="step-label">{s.label}</span>
               </div>
               {i < STEPS.length - 1 && (
                 <span className="chev" aria-hidden="true">
@@ -51,18 +47,6 @@ export function StageBar({ step, filename, size }: StageBarProps) {
           )
         })}
       </ol>
-      <div className="stagebar-right">
-        {filename ? (
-          <>
-            <span className="filename">{filename}</span>
-            <Badge variant="secondary" className="size-pill font-mono text-[11px] font-normal">
-              {size}
-            </Badge>
-          </>
-        ) : (
-          <span className="text-xs text-[var(--color-text-tertiary)]">no file</span>
-        )}
-      </div>
     </div>
   )
 }
