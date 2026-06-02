@@ -8,9 +8,9 @@ interface SidebarProps {
 
 export function Sidebar({ active, onSelect }: SidebarProps) {
   return (
-    <aside className="sidebar">
-      <div className="nav-group">
-        <div className="nav-label">image tools</div>
+    <aside className="sidebar" aria-label="Tools">
+      <nav className="nav-group" aria-label="Image tools">
+        <div className="nav-label" id="nav-label-image">image tools</div>
         {IMAGE_TOOLS.map((t) => (
           <NavItem
             key={t.id}
@@ -23,9 +23,9 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
             tooltip={t.soon ? "Coming soon" : undefined}
           />
         ))}
-      </div>
-      <div className="nav-group">
-        <div className="nav-label">video tools</div>
+      </nav>
+      <nav className="nav-group" aria-label="Video tools">
+        <div className="nav-label" id="nav-label-video">video tools</div>
         {VIDEO_TOOLS.map((t) => {
           const enabled = ENABLED_VIDEO_TOOL_IDS.includes(t.id as VideoSidebarId)
           return (
@@ -41,7 +41,7 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
             />
           )
         })}
-      </div>
+      </nav>
     </aside>
   )
 }

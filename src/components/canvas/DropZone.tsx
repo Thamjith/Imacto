@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
+import { useId, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
 import { Badge } from "@/components/ui/badge"
 import { IMAGE_ACCEPT } from "@/lib/imageUpload"
 import { cn } from "@/lib/utils"
@@ -22,6 +22,8 @@ interface DropZoneProps {
 export function DropZone({ onFile, error }: DropZoneProps) {
   const [dragover, setDragover] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const inputId = useId()
+  const errorId = useId()
 
   const handleFiles = (fileList: FileList | null) => {
     const file = pickImageFile(fileList)
@@ -32,9 +34,11 @@ export function DropZone({ onFile, error }: DropZoneProps) {
     <div className="drop-zone-wrap">
       <input
         ref={inputRef}
+        id={inputId}
         type="file"
         accept={IMAGE_ACCEPT}
         className="sr-only"
+        aria-describedby={error ? errorId : undefined}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           handleFiles(e.target.files)
           e.target.value = ""
@@ -55,6 +59,8 @@ export function DropZone({ onFile, error }: DropZoneProps) {
         onClick={() => inputRef.current?.click()}
         role="button"
         tabIndex={0}
+        aria-label="Upload image. Drop a file here or press Enter to browse."
+        aria-describedby={error ? errorId : undefined}
         onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault()
@@ -62,12 +68,12 @@ export function DropZone({ onFile, error }: DropZoneProps) {
           }
         }}
       >
-        <div className="drop-icon">
+        <div className="drop-icon" aria-hidden="true">
           <i className="ti ti-cloud-upload" />
         </div>
         <div className="drop-title">Drop your image here</div>
         <div className="drop-sub">or click to browse</div>
-        <div className="format-pills">
+        <div className="format-pills" aria-hidden="true">
           {FORMATS.map((f) => (
             <Badge key={f} variant="secondary" className="format-pill font-mono text-[10px] font-normal">
               {f}
@@ -75,7 +81,11 @@ export function DropZone({ onFile, error }: DropZoneProps) {
           ))}
         </div>
       </div>
-      {error ? <p className="drop-error">{error}</p> : null}
+      {error ? (
+        <p className="drop-error" id={errorId} role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }

@@ -83,10 +83,10 @@ export function RightPanel({
           : "Export file"
 
   return (
-    <aside className="rightpanel">
+    <aside className="rightpanel" aria-labelledby="rp-title">
       <div className="rp-header">
-        <div className="rp-title">
-          <i className={`ti ${meta.icon}`} />
+        <div className="rp-title" id="rp-title">
+          <i className={`ti ${meta.icon}`} aria-hidden="true" />
           <span>{meta.title}</span>
         </div>
         <div className="rp-subtitle">{meta.sub}</div>
@@ -95,8 +95,8 @@ export function RightPanel({
         <Panel {...panelProps} />
       </div>
       <div className="rp-footer">
-        <Button className="btn-primary w-full" onClick={onExport} disabled={disabled || exporting}>
-          <i className="ti ti-download" />
+        <Button className="btn-primary w-full" onClick={onExport} disabled={disabled || exporting} aria-busy={exporting}>
+          <i className="ti ti-download" aria-hidden="true" />
           {exportLabel}
         </Button>
       </div>

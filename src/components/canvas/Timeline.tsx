@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import type { VideoClip } from "@/constants/tools"
 import {
   clampClip,
@@ -141,9 +141,38 @@ export function Timeline({
   const ticks = duration > 0 ? tickInterval(duration, trackWidth) : 1
   const tickCount = duration > 0 ? Math.ceil(duration / ticks) : 0
 
+  const seekByKey = useCallback(
+    (delta: number) => {
+      const next = Math.max(0, Math.min(duration, currentTime + delta))
+      onSeekRef.current(next)
+    },
+    [currentTime, duration]
+  )
+
+  const onTrackKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (duration <= 0) return
+      const step = e.shiftKey ? 5 : 1
+      if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        seekByKey(-step)
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault()
+        seekByKey(step)
+      } else if (e.key === "Home") {
+        e.preventDefault()
+        onSeekRef.current(0)
+      } else if (e.key === "End") {
+        e.preventDefault()
+        onSeekRef.current(duration)
+      }
+    },
+    [duration, seekByKey]
+  )
+
   return (
-    <div className="video-timeline">
-      <div className="video-timeline-ruler">
+    <div className="video-timeline" role="group" aria-label="Video timeline">
+      <div className="video-timeline-ruler" aria-hidden="true">
         {Array.from({ length: tickCount + 1 }, (_, i) => {
           const t = i * ticks
           if (t > duration) return null
@@ -161,6 +190,14 @@ export function Timeline({
       <div
         ref={trackRef}
         className="video-timeline-track"
+        role="slider"
+        tabIndex={0}
+        aria-label="Playhead position"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration * 10) / 10}
+        aria-valuenow={Math.round(currentTime * 10) / 10}
+        aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+        onKeyDown={onTrackKeyDown}
         onClick={(e) => {
           if (dragRef.current) return
           const rect = e.currentTarget.getBoundingClientRect()
@@ -210,9 +247,10 @@ export function Timeline({
           className="video-timeline-playhead"
           style={{ left: `${timeToX(currentTime, duration, 100)}%` }}
           onPointerDown={(e) => startDrag("playhead", e)}
+          aria-hidden="true"
         />
       </div>
-      <div className="video-timeline-meta">
+      <div className="video-timeline-meta" aria-live="off">
         <span>{formatTime(currentTime)}</span>
         <span className="sep">/</span>
         <span>{formatTime(duration)}</span>

@@ -37,10 +37,13 @@ export function StudioPage() {
 
   return (
     <div className="app">
+      <a href="#studio-main" className="skip-link">
+        Skip to editor
+      </a>
       <TopBar />
       <div className="main">
         <Sidebar active={tool} onSelect={(id) => navigate(`/${id}`)} />
-        <div className="center">
+        <main id="studio-main" className="center">
           <StageBar step={studio.step} filename={filename ?? null} size={sizeLabel ?? null} />
           <Canvas
             isVideoTool={isVideoTool}
@@ -77,13 +80,13 @@ export function StudioPage() {
             wmBrushMode={studio.toolState.watermark.brushMode}
             wmBrushSize={studio.toolState.watermark.brushSize}
           />
-          {studio.toast && (
-            <div className="toast">
-              <i className="ti ti-circle-check" />
+          {studio.toast ? (
+            <div className="toast" role="status" aria-live="polite" aria-atomic="true">
+              <i className="ti ti-circle-check" aria-hidden="true" />
               <span>{studio.toast}</span>
             </div>
-          )}
-        </div>
+          ) : null}
+        </main>
         <RightPanel
           tool={tool}
           toolState={studio.toolState}

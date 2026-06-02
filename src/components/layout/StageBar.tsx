@@ -24,27 +24,33 @@ interface StageBarProps {
 export function StageBar({ step, filename, size }: StageBarProps) {
   return (
     <div className="stagebar">
-      <div className="steps">
-        {STEPS.map((s, i) => (
-          <span key={s.id} style={{ display: "contents" }}>
-            <div className={`step ${stepState(s.id, step)}`}>
-              <span className="num">
-                {stepState(s.id, step) === "done" ? (
-                  <i className="ti ti-check" style={{ fontSize: 12 }} />
-                ) : (
-                  i + 1
-                )}
-              </span>
-              <span>{s.label}</span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <span className="chev">
-                <i className="ti ti-chevron-right" />
-              </span>
-            )}
-          </span>
-        ))}
-      </div>
+      <ol className="steps" aria-label="Workflow">
+        {STEPS.map((s, i) => {
+          const state = stepState(s.id, step)
+          return (
+            <li key={s.id} className="step-item">
+              <div
+                className={`step ${state}`}
+                aria-current={state === "active" ? "step" : undefined}
+              >
+                <span className="num" aria-hidden="true">
+                  {state === "done" ? (
+                    <i className="ti ti-check" style={{ fontSize: 12 }} />
+                  ) : (
+                    i + 1
+                  )}
+                </span>
+                <span>{s.label}</span>
+              </div>
+              {i < STEPS.length - 1 && (
+                <span className="chev" aria-hidden="true">
+                  <i className="ti ti-chevron-right" />
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
       <div className="stagebar-right">
         {filename ? (
           <>

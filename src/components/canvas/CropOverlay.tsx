@@ -9,7 +9,12 @@ import {
   type CropHandle,
 } from "@/lib/cropGeometry"
 
-const HANDLES: Array<Exclude<CropHandle, "move">> = ["nw", "ne", "sw", "se"]
+const HANDLES: Array<{ id: Exclude<CropHandle, "move">; label: string }> = [
+  { id: "nw", label: "Resize top-left" },
+  { id: "ne", label: "Resize top-right" },
+  { id: "sw", label: "Resize bottom-left" },
+  { id: "se", label: "Resize bottom-right" },
+]
 
 interface DragState {
   handle: CropHandle
@@ -116,10 +121,11 @@ export function CropOverlay({
 
   return (
     <div className="crop-layer" style={{ width: containerW, height: containerH }}>
-      <div className="crop-shade crop-shade-top" style={{ height: Math.max(0, box.y) }} />
+      <div className="crop-shade crop-shade-top" style={{ height: Math.max(0, box.y) }} aria-hidden="true" />
       <div
         className="crop-shade crop-shade-side"
         style={{ top: box.y, width: Math.max(0, box.x), height: box.height }}
+        aria-hidden="true"
       />
       <div
         className="crop-shade crop-shade-side"
@@ -129,8 +135,9 @@ export function CropOverlay({
           right: 0,
           height: box.height,
         }}
+        aria-hidden="true"
       />
-      <div className="crop-shade crop-shade-bottom" style={{ top: box.y + box.height }} />
+      <div className="crop-shade crop-shade-bottom" style={{ top: box.y + box.height }} aria-hidden="true" />
       <div
         className="crop-overlay crop-overlay-interactive"
         style={{
@@ -140,17 +147,22 @@ export function CropOverlay({
           height: box.height,
         }}
         onPointerDown={onOverlayPointerDown}
+        role="group"
+        aria-label={`Crop region: ${Math.round(region.width)} by ${Math.round(region.height)} pixels. Drag to reposition.`}
       >
         <div className="crop-grid-v" style={{ left: "33.33%", top: 0, bottom: 0, width: 1 }} />
         <div className="crop-grid-v" style={{ left: "66.66%", top: 0, bottom: 0, width: 1 }} />
         <div className="crop-grid-h" style={{ top: "33.33%", left: 0, right: 0, height: 1 }} />
         <div className="crop-grid-h" style={{ top: "66.66%", left: 0, right: 0, height: 1 }} />
-        {HANDLES.map((handle) => (
+        {HANDLES.map(({ id, label }) => (
           <div
-            key={handle}
-            className={`crop-handle crop-handle-${handle}`}
-            data-handle={handle}
-            onPointerDown={startDrag(handle)}
+            key={id}
+            className={`crop-handle crop-handle-${id}`}
+            data-handle={id}
+            onPointerDown={startDrag(id)}
+            role="button"
+            aria-label={label}
+            tabIndex={0}
           />
         ))}
       </div>

@@ -1,3 +1,5 @@
+import { useId } from "react"
+import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 
 interface SliderFieldProps {
@@ -19,23 +21,35 @@ export function SliderField({
   unit = "%",
   help,
 }: SliderFieldProps) {
+  const sliderId = useId()
+  const helpId = useId()
+
   return (
     <div>
       <div className="slider-head">
-        <span className="k">{label}</span>
-        <span className="v">
+        <Label htmlFor={sliderId} className="k">
+          {label}
+        </Label>
+        <span className="v" aria-live="off">
           {value}
           {unit}
         </span>
       </div>
       <Slider
+        id={sliderId}
         min={min}
         max={max}
         value={[value]}
         onValueChange={(val) => onChange(Array.isArray(val) ? val[0] : val)}
         className="my-2"
+        aria-valuetext={`${value}${unit}`}
+        aria-describedby={help ? helpId : undefined}
       />
-      {help ? <div className="field-help">{help}</div> : null}
+      {help ? (
+        <div className="field-help" id={helpId}>
+          {help}
+        </div>
+      ) : null}
     </div>
   )
 }

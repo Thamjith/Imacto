@@ -102,6 +102,7 @@ export function Preview({
         transition: "transform 220ms ease, width 120ms ease, height 120ms ease",
         ...fillStyle,
       }}
+      aria-busy={processing || undefined}
     >
       {showWmMask && wmMask ? (
         <WatermarkMaskCanvas
@@ -128,8 +129,8 @@ export function Preview({
         <img src={src} alt={alt} className="preview-image" draggable={false} />
       ) : null}
       {processing ? (
-        <div className="preview-processing">
-          <i className="ti ti-loader-2 spin" />
+        <div className="preview-processing" role="status" aria-live="polite">
+          <i className="ti ti-loader-2 spin" aria-hidden="true" />
           <span>{processingLabel ?? "Processing…"}</span>
         </div>
       ) : null}
@@ -144,7 +145,9 @@ export function Preview({
           onRegionChange={onCropRegionChange}
         />
       ) : null}
-      <div className="preview-label">{label}</div>
+      <div className="preview-label" aria-hidden="true">
+        {label}
+      </div>
     </div>
   )
 }

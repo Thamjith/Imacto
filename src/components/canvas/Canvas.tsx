@@ -88,7 +88,7 @@ export function Canvas({
           <DropZone onFile={onFile} error={uploadError} />
         )}
         <div className="hint-row">
-          <i className="ti ti-info-circle" />
+          <i className="ti ti-info-circle" aria-hidden="true" />
           <span>max 25 MB · processed locally in your browser</span>
         </div>
       </div>
@@ -108,9 +108,9 @@ export function Canvas({
             onUpdateActiveClip={trimMode ? onUpdateActiveVtrimClip : undefined}
           />
         </div>
-        <div className="canvas-tools">
+        <div className="canvas-tools" aria-label="Canvas tools">
           <Button variant="outline" size="sm" onClick={undo}>
-            <i className="ti ti-arrow-back-up" />
+            <i className="ti ti-arrow-back-up" aria-hidden="true" />
             <span>Clear</span>
           </Button>
         </div>
@@ -187,7 +187,7 @@ export function Canvas({
           </div>
         </div>
       </div>
-      <div className="canvas-tools">
+      <div className="canvas-tools" aria-label="Canvas tools">
         {wmMaskActive ? (
           <>
             <Button
@@ -195,20 +195,20 @@ export function Canvas({
               size="icon-sm"
               onClick={() => wmMask?.undo()}
               disabled={!wmMask?.canUndo}
-              title="Undo mask stroke"
+              aria-label="Undo mask stroke"
             >
-              <i className="ti ti-arrow-back-up" />
+              <i className="ti ti-arrow-back-up" aria-hidden="true" />
             </Button>
             <Button
               variant="outline"
               size="icon-sm"
               onClick={() => wmMask?.redo()}
               disabled={!wmMask?.canRedo}
-              title="Redo mask stroke"
+              aria-label="Redo mask stroke"
             >
-              <i className="ti ti-arrow-forward-up" />
+              <i className="ti ti-arrow-forward-up" aria-hidden="true" />
             </Button>
-            <span className="canvas-tools-sep" />
+            <span className="canvas-tools-sep" aria-hidden="true" />
           </>
         ) : brushActive ? (
           <>
@@ -217,34 +217,44 @@ export function Canvas({
               size="icon-sm"
               onClick={() => bgBrush?.undo()}
               disabled={!bgBrush?.canUndo}
-              title="Undo brush stroke"
+              aria-label="Undo brush stroke"
             >
-              <i className="ti ti-arrow-back-up" />
+              <i className="ti ti-arrow-back-up" aria-hidden="true" />
             </Button>
             <Button
               variant="outline"
               size="icon-sm"
               onClick={() => bgBrush?.redo()}
               disabled={!bgBrush?.canRedo}
-              title="Redo brush stroke"
+              aria-label="Redo brush stroke"
             >
-              <i className="ti ti-arrow-forward-up" />
+              <i className="ti ti-arrow-forward-up" aria-hidden="true" />
             </Button>
-            <span className="canvas-tools-sep" />
+            <span className="canvas-tools-sep" aria-hidden="true" />
           </>
         ) : null}
-        <Button variant="outline" size="icon-sm" onClick={() => setZoom((z) => Math.min(400, z + 25))} title="Zoom in">
-          <i className="ti ti-zoom-in" />
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={() => setZoom((z) => Math.min(400, z + 25))}
+          aria-label="Zoom in"
+        >
+          <i className="ti ti-zoom-in" aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon-sm" onClick={() => setZoom((z) => Math.max(25, z - 25))} title="Zoom out">
-          <i className="ti ti-zoom-out" />
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={() => setZoom((z) => Math.max(25, z - 25))}
+          aria-label="Zoom out"
+        >
+          <i className="ti ti-zoom-out" aria-hidden="true" />
         </Button>
         <Button variant="outline" size="sm" onClick={() => setZoom(100)}>
-          <i className="ti ti-maximize" />
+          <i className="ti ti-maximize" aria-hidden="true" />
           <span>Fit</span>
         </Button>
         <Button variant="outline" size="sm" onClick={undo}>
-          <i className="ti ti-arrow-back-up" />
+          <i className="ti ti-arrow-back-up" aria-hidden="true" />
           <span>Clear</span>
         </Button>
       </div>

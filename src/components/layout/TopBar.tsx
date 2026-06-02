@@ -115,13 +115,13 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="mark">
+        <span className="mark" aria-hidden="true">
           <i className="ti ti-photo-edit" />
         </span>
-        <span className="name">
+        <h1 className="name">
           <em>ima</em>
           <em>cto</em>
-        </span>
+        </h1>
         <span className="sub">studio</span>
       </div>
       <div className="topbar-right">

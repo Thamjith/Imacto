@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
+import { useId, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
 import { Badge } from "@/components/ui/badge"
 import { isVideoFile, VIDEO_ACCEPT } from "@/lib/videoUpload"
 import { cn } from "@/lib/utils"
@@ -21,6 +21,8 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
   const [dragover, setDragover] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const inputId = useId()
+  const errorId = useId()
   const displayError = error ?? localError
 
   const handleFiles = (fileList: FileList | null) => {
@@ -34,9 +36,11 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
     <div className="drop-zone-wrap">
       <input
         ref={inputRef}
+        id={inputId}
         type="file"
         accept={VIDEO_ACCEPT}
         className="sr-only"
+        aria-describedby={displayError ? errorId : undefined}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           handleFiles(e.target.files)
           e.target.value = ""
@@ -57,6 +61,8 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
         onClick={() => inputRef.current?.click()}
         role="button"
         tabIndex={0}
+        aria-label="Upload video. Drop a file here or press Enter to browse."
+        aria-describedby={displayError ? errorId : undefined}
         onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault()
@@ -64,12 +70,12 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
           }
         }}
       >
-        <div className="drop-icon">
+        <div className="drop-icon" aria-hidden="true">
           <i className="ti ti-movie" />
         </div>
         <div className="drop-title">Drop your video here</div>
         <div className="drop-sub">or click to browse</div>
-        <div className="format-pills">
+        <div className="format-pills" aria-hidden="true">
           {FORMATS.map((f) => (
             <Badge key={f} variant="secondary" className="format-pill font-mono text-[10px] font-normal">
               {f}
@@ -77,7 +83,11 @@ export function VideoDropZone({ onFile, error }: VideoDropZoneProps) {
           ))}
         </div>
       </div>
-      {displayError ? <p className="drop-error">{displayError}</p> : null}
+      {displayError ? (
+        <p className="drop-error" id={errorId} role="alert">
+          {displayError}
+        </p>
+      ) : null}
     </div>
   )
 }

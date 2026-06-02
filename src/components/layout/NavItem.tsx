@@ -17,8 +17,12 @@ export function NavItem({ icon, label, active, disabled, onClick, soon, tooltip 
       type="button"
       className={cn("nav-item", active && "active", disabled && "disabled")}
       onClick={disabled ? undefined : onClick}
+      disabled={disabled}
+      aria-current={active ? "page" : undefined}
+      aria-label={disabled && tooltip ? `${label} (${tooltip})` : undefined}
+      title={disabled && tooltip ? tooltip : undefined}
     >
-      <i className={`ti ${icon}`} />
+      <i className={`ti ${icon}`} aria-hidden="true" />
       <span>{label}</span>
       {soon && (
         <Badge
@@ -35,7 +39,9 @@ export function NavItem({ icon, label, active, disabled, onClick, soon, tooltip 
     return (
       <div className="tooltip-wrap">
         {button}
-        <div className="tooltip">{tooltip}</div>
+        <div className="tooltip" role="tooltip" aria-hidden="true">
+          {tooltip}
+        </div>
       </div>
     )
   }

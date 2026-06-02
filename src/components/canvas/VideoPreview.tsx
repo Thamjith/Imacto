@@ -115,19 +115,25 @@ export function VideoPreview({
           muted={muted}
           playsInline
           preload="metadata"
+          aria-label={`Video preview: ${video.name}`}
         />
       </div>
-      <div className="video-preview-controls">
-        <Button variant="outline" size="icon-sm" onClick={togglePlay} title={playing ? "Pause" : "Play"}>
-          <i className={`ti ${playing ? "ti-player-pause" : "ti-player-play"}`} />
+      <div className="video-preview-controls" aria-label="Video playback controls">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={togglePlay}
+          aria-label={playing ? "Pause" : "Play"}
+        >
+          <i className={`ti ${playing ? "ti-player-pause" : "ti-player-play"}`} aria-hidden="true" />
         </Button>
         <Button
           variant="outline"
           size="icon-sm"
           onClick={() => setMuted((m) => !m)}
-          title={muted ? "Unmute" : "Mute"}
+          aria-label={muted ? "Unmute" : "Mute"}
         >
-          <i className={`ti ${muted ? "ti-volume-off" : "ti-volume"}`} />
+          <i className={`ti ${muted ? "ti-volume-off" : "ti-volume"}`} aria-hidden="true" />
         </Button>
         {isTrim ? (
           <>
@@ -135,18 +141,18 @@ export function VideoPreview({
               variant="outline"
               size="sm"
               onClick={() => onVtrimChange!({ pendingIn: currentTime })}
-              title="Set in point (I)"
+              aria-label="Set in point (keyboard shortcut: I)"
             >
-              <i className="ti ti-bracket" />
+              <i className="ti ti-bracket" aria-hidden="true" />
               <span>Set in</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => onVtrimChange!({ pendingOut: currentTime })}
-              title="Set out point (O)"
+              aria-label="Set out point (keyboard shortcut: O)"
             >
-              <i className="ti ti-brackets-contain" />
+              <i className="ti ti-brackets-contain" aria-hidden="true" />
               <span>Set out</span>
             </Button>
           </>

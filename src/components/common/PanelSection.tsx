@@ -1,4 +1,5 @@
-import { type ReactNode } from "react"
+import { useId, type ReactNode } from "react"
+import { PanelSectionContext } from "./panelSectionContext"
 
 interface PanelSectionProps {
   label: ReactNode
@@ -6,10 +7,16 @@ interface PanelSectionProps {
 }
 
 export function PanelSection({ label, children }: PanelSectionProps) {
+  const labelId = useId()
+
   return (
-    <div className="rp-section">
-      <div className="rp-label">{label}</div>
-      {children}
-    </div>
+    <PanelSectionContext.Provider value={labelId}>
+      <section className="rp-section" aria-labelledby={labelId}>
+        <div className="rp-label" id={labelId}>
+          {label}
+        </div>
+        {children}
+      </section>
+    </PanelSectionContext.Provider>
   )
 }

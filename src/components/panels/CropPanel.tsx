@@ -1,4 +1,4 @@
-import { type ChangeEvent } from "react"
+import { useId, type ChangeEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -36,6 +36,8 @@ interface CropPanelProps {
 }
 
 export function CropPanel({ state, set, imageWidth, imageHeight }: CropPanelProps) {
+  const widthId = useId()
+  const heightId = useId()
   const applyAspect = (aspect: string) => {
     if (!imageWidth || !imageHeight) {
       set({ aspect })
@@ -96,8 +98,11 @@ export function CropPanel({ state, set, imageWidth, imageHeight }: CropPanelProp
       <PanelSection label="dimensions (px)">
         <div className="dim-row">
           <div>
-            <Label className="field-label">Width</Label>
+            <Label htmlFor={widthId} className="field-label">
+              Width
+            </Label>
             <Input
+              id={widthId}
               type="number"
               min={1}
               className="num-input h-[26px] font-mono text-xs"
@@ -111,13 +116,17 @@ export function CropPanel({ state, set, imageWidth, imageHeight }: CropPanelProp
             size="icon-sm"
             className={cn("lock-btn", state.linked && "locked")}
             onClick={() => set({ linked: !state.linked })}
-            title={state.linked ? "Unlock ratio" : "Lock ratio"}
+            aria-label={state.linked ? "Unlock aspect ratio" : "Lock aspect ratio"}
+            aria-pressed={state.linked}
           >
-            <i className={`ti ${state.linked ? "ti-link" : "ti-link-off"}`} />
+            <i className={`ti ${state.linked ? "ti-link" : "ti-link-off"}`} aria-hidden="true" />
           </Button>
           <div>
-            <Label className="field-label">Height</Label>
+            <Label htmlFor={heightId} className="field-label">
+              Height
+            </Label>
             <Input
+              id={heightId}
               type="number"
               min={1}
               className="num-input h-[26px] font-mono text-xs"
